@@ -1,0 +1,126 @@
+\set ON_ERROR_STOP 0
+
+create schema t;
+create table t.vars (k text primary key, v text);
+create function t.ok(condition boolean, label text) returns void language plpgsql as $$
+begin
+  if coalesce(condition, false) then raise notice '✓ %', label; else raise notice '✗ %', label; end if;
+end $$;
+-- Passa se o comando der erro.
+create function t.fails(command text, label text) returns void language plpgsql as $$
+begin
+  begin
+    execute command;
+  exception when others then
+    raise notice '✓ %', label; return;
+  end;
+  raise notice '✗ % (não deu erro)', label;
+end $$;
+create function t.affected(command text) returns bigint language plpgsql as $$
+declare n bigint;
+begin
+  execute command; get diagnostics n = row_count; return n;
+end $$;
+create function t.set(key text, value text) returns void language sql as
+  $$ insert into t.vars values (key, value) on conflict (k) do update set v = excluded.v $$;
+create function t.get(key text) returns text language sql as $$ select v from t.vars where k = key $$;
+create function t.as(who text) returns void language sql as
+  $$ select set_config('request.jwt.claim.sub', coalesce((select id::text from auth.users where email = who), ''), false) $$;
+grant usage on schema t to anon, authenticated;
+grant all on all tables in schema t to anon, authenticated;
+grant execute on all functions in schema t to anon, authenticated;
+grant select on auth.users to anon, authenticated;
+
+insert into auth.users values
+  ('00000000-0000-0000-0000-00000000000a', 'ana'),
+  ('00000000-0000-0000-0000-00000000000b', 'bia'),
+  ('00000000-0000-0000-0000-00000000000c', 'caio');
+
+set role authenticated;
+
+do $$ begin raise notice '## Casa e convite'; end $$;
+select t.as('ana');
+select t.set('casa', public.create_household('Casa da Ana', 'Ana')::text);
+select t.ok((select count(*) = 1 from households), 'Ana vê a própria casa');
+select t.ok(public.my_households()->0->'members'->0->>'role' = 'owner', 'quem cria é dona da casa');
+insert into items (id, household_id, name, sector, location, status, changed_at)
+  values ('10000000-0000-0000-0000-000000000001', t.get('casa')::uuid, 'Arroz', 'mercearia', 'armario', 'tem', now() - interval '1 hour');
+select t.ok((select updated_by = auth.uid() from items), 'o banco anota quem mudou');
+
+select t.as('bia');
+select t.ok((select count(*) = 0 from households), 'quem é de fora não vê a casa');
+select t.ok((select count(*) = 0 from household_members), 'quem é de fora não vê as pessoas');
+select t.ok((select count(*) = 0 from items), 'quem é de fora não vê os itens');
+select t.ok(public.my_households() = '[]'::jsonb, 'my_households vazio para quem não tem casa');
+select t.fails($q$ insert into items (id, household_id, name, sector, location, status, changed_at)
+  values (gen_random_uuid(), t.get('casa')::uuid, 'Intruso', 'mercearia', 'armario', 'tem', now()) $q$, 'quem é de fora não adiciona item');
+select t.ok(t.affected($q$ update items set name = 'Invadido' $q$) = 0, 'quem é de fora não altera item');
+select t.set('casa_bia', public.create_household('Casa da Bia', 'Bia')::text);
+select t.fails($q$ insert into items (id, household_id, name, sector, location, status, changed_at)
+  values ('10000000-0000-0000-0000-000000000001', t.get('casa_bia')::uuid, 'Roubo', 'mercearia', 'armario', 'tem', now())
+  on conflict (id) do update set name = excluded.name, household_id = excluded.household_id, changed_at = excluded.changed_at $q$,
+  'não toma o item de outra casa reaproveitando o id');
+select t.fails($q$ select public.create_invite(t.get('casa')::uuid) $q$, 'quem é de fora não cria convite');
+select t.fails($q$ select * from invites $q$, 'convites não podem ser lidos direto');
+select t.fails($q$ insert into household_members values (t.get('casa')::uuid, auth.uid(), 'Bia', 'owner', now()) $q$, 'não dá para se incluir direto na casa');
+select t.fails($q$ select public.join_household('NAOEXISTE1', 'Bia') $q$, 'convite inexistente é recusado');
+
+select t.as('ana');
+select t.ok((select name = 'Arroz' from items where id = '10000000-0000-0000-0000-000000000001'), 'o item da Ana continua intacto');
+select t.set('convite', public.create_invite(t.get('casa')::uuid));
+select t.ok(t.get('convite') ~ '^[0-9A-F]{10}$', 'convite tem 10 caracteres');
+
+reset role;
+insert into invites (code, household_id, expires_at) values ('VENCIDO001', t.get('casa')::uuid, now() - interval '1 minute');
+set role authenticated;
+
+select t.as('bia');
+select t.fails($q$ select public.join_household('VENCIDO001', 'Bia') $q$, 'convite vencido é recusado');
+select public.join_household(lower(t.get('convite')), 'Bia');
+select t.ok((select count(*) = 1 from items where household_id = t.get('casa')::uuid), 'com convite, Bia vê os itens');
+select t.ok((select count(*) = 2 from household_members where household_id = t.get('casa')::uuid), 'a casa agora tem 2 pessoas');
+
+do $$ begin raise notice '## Sincronização'; end $$;
+update items set status = 'acabando', changed_at = now() - interval '10 minutes' where id = '10000000-0000-0000-0000-000000000001';
+select t.ok((select status = 'acabando' from items where id = '10000000-0000-0000-0000-000000000001'), 'mudança mais nova é aplicada');
+select t.ok(t.affected($q$ update items set status = 'falta', changed_at = now() - interval '2 hours' where id = '10000000-0000-0000-0000-000000000001' $q$) = 0,
+  'mudança antiga que chega atrasada é ignorada');
+insert into items (id, household_id, name, sector, location, status, changed_at)
+  values ('10000000-0000-0000-0000-000000000001', t.get('casa')::uuid, 'Arroz velho', 'mercearia', 'armario', 'falta', now() - interval '3 hours')
+  on conflict (id) do update set name = excluded.name, status = excluded.status, changed_at = excluded.changed_at;
+select t.ok((select name = 'Arroz' from items where id = '10000000-0000-0000-0000-000000000001'), 'envio atrasado (upsert) também é ignorado, sem erro');
+update items set changed_at = now() + interval '1 year' where id = '10000000-0000-0000-0000-000000000001';
+select t.ok((select changed_at <= now() from items where id = '10000000-0000-0000-0000-000000000001'), 'horário no futuro é corrigido');
+select t.fails($q$ update items set household_id = t.get('casa_bia')::uuid, changed_at = now() where id = '10000000-0000-0000-0000-000000000001' $q$, 'item não muda de casa');
+select t.fails($q$ delete from items $q$, 'não existe exclusão direta');
+select t.fails($q$ update items set status = 'outro', changed_at = now() $q$, 'situação inválida é recusada');
+insert into stock_events (id, household_id, item_id, item_name, kind, happened_on, changed_at)
+  values (gen_random_uuid(), t.get('casa')::uuid, '10000000-0000-0000-0000-000000000001', 'Arroz', 'wasted', current_date, now());
+select t.ok((select count(*) = 1 from stock_events), 'registro de desperdício é gravado');
+
+select t.ok((select alert_days = 7 from items where id = '10000000-0000-0000-0000-000000000001'), 'alerta de validade começa em 7 dias');
+update items set alert_days = null, changed_at = now() where id = '10000000-0000-0000-0000-000000000001';
+select t.ok((select alert_days is null from items where id = '10000000-0000-0000-0000-000000000001'), 'o alerta pode ser desligado');
+select t.fails($q$ update items set alert_days = 999, changed_at = now() $q$, 'alerta fora do limite é recusado');
+
+select t.as('caio');
+select t.ok((select count(*) = 0 from stock_events), 'quem é de fora não vê os registros');
+
+do $$ begin raise notice '## Saída da casa'; end $$;
+select t.as('ana');
+select public.leave_household(t.get('casa')::uuid);
+select t.ok((select count(*) = 0 from items where household_id = t.get('casa')::uuid), 'quem saiu não vê mais os itens');
+select t.as('bia');
+select t.ok((select role = 'owner' from household_members where household_id = t.get('casa')::uuid and user_id = auth.uid()), 'outra pessoa assume a casa');
+select public.leave_household(t.get('casa')::uuid);
+reset role;
+select t.ok((select count(*) = 0 from households where id = t.get('casa')::uuid), 'casa sem ninguém é apagada');
+select t.ok((select count(*) = 0 from items where household_id = t.get('casa')::uuid), 'e os dados vão junto');
+
+do $$ begin raise notice '## Visitante sem login'; end $$;
+set role anon;
+select t.as('ninguem');
+select t.fails($q$ select * from public.items $q$, 'visitante não lê itens');
+select t.fails($q$ select public.my_households() $q$, 'visitante não chama as funções');
+select t.fails($q$ select public.create_household('x', 'y') $q$, 'visitante não cria casa');
+reset role;

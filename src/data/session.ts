@@ -1,0 +1,214 @@
+// Quem está usando o app e qual conjunto de dados está aberto: o do aparelho ou o da casa compartilhada.
+import { findByName } from '../domain/items';
+import type { Household, Remote, User } from './remote';
+import { createStore, type KeyValue, type Store } from './store';
+import { createSync, type SyncStatus } from './sync';
+
+const CACHE_KEY = 'feira.sessao'; // última casa vista, para abrir sem internet
+const LOCAL_KEY = 'feira.local';
+const houseKey = (id: string) => `feira.casa.${id}`;
+
+interface Options {
+  storage: KeyValue;
+  remote: Remote | null;
+  newId: () => string;
+}
+
+export type Session = ReturnType<typeof createSession>;
+
+export function createSession({ storage, remote, newId }: Options) {
+  const listeners = new Set<() => void>();
+  let user: User | null = null;
+  let household: Household | null = null;
+  let store: Store;
+  let syncStatus: SyncStatus = 'ok';
+  let version = 0; // muda a cada novidade; é o que faz as telas se atualizarem
+  let sync: ReturnType<typeof createSync> | null = null;
+  let cleanup: (() => void)[] = [];
+  let timer: ReturnType<typeof setTimeout> | undefined;
+
+  function emit() {
+    version++;
+    for (const fn of listeners) fn();
+  }
+
+  function readCache(): { user: User; household: Household } | null {
+    try {
+      return JSON.parse(storage.getItem(CACHE_KEY) ?? 'null');
+    } catch {
+      return null;
+    }
+  }
+
+  function schedule(delay: number) {
+    if (!sync) return;
+    clearTimeout(timer);
+    timer = setTimeout(() => void sync?.run(), delay);
+  }
+
+  function open(next: Household | null) {
+    clearTimeout(timer);
+    sync?.stop();
+    for (const stop of cleanup) stop();
+    sync = null;
+    cleanup = [];
+    household = next;
+    syncStatus = 'ok';
+    store = createStore({ storage, key: next ? houseKey(next.id) : LOCAL_KEY });
+    if (next && remote) {
+      sync = createSync({
+        store,
+        remote,
+        householdId: next.id,
+        onStatus: (status) => {
+          syncStatus = status;
+          emit();
+        },
+      });
+      cleanup.push(remote.watch(next.id, () => schedule(300)));
+    }
+    cleanup.push(
+      store.subscribe((source) => {
+        if (source === 'local') schedule(600);
+        emit();
+      }),
+    );
+  }
+
+  function remember() {
+    if (user && household) storage.setItem(CACHE_KEY, JSON.stringify({ user, household }));
+    else storage.removeItem(CACHE_KEY);
+  }
+
+  const server = () => {
+    if (!remote) throw new Error('O compartilhamento não está configurado.');
+    return remote;
+  };
+
+  /** Confere no servidor quem está logado e em qual casa. Sem internet, continua com o que já estava salvo. */
+  async function refresh() {
+    if (!remote) return;
+    const nextUser = await remote.user();
+    const nextHousehold = nextUser ? await remote.household() : null;
+    const before = JSON.stringify([user, household]);
+    user = nextUser;
+    if ((nextHousehold?.id ?? null) !== (household?.id ?? null)) open(nextHousehold);
+    else household = nextHousehold;
+    remember();
+    if (JSON.stringify([user, household]) !== before) emit();
+    await sync?.run();
+  }
+
+  const cached = remote ? readCache() : null;
+  user = cached?.user ?? null;
+  open(cached?.household ?? null);
+
+  return {
+    cloud: Boolean(remote),
+    get user() {
+      return user;
+    },
+    get household() {
+      return household;
+    },
+    get store() {
+      return store;
+    },
+    get syncStatus() {
+      return syncStatus;
+    },
+    getVersion: () => version,
+    subscribe(fn: () => void) {
+      listeners.add(fn);
+      return () => {
+        listeners.delete(fn);
+      };
+    },
+    refresh,
+    syncNow: () => sync?.run() ?? Promise.resolve<SyncStatus>('ok'),
+    /** Outra aba mudou o que está salvo. */
+    reload(key: string) {
+      if (key === store.key) store.reload();
+    },
+
+    async signIn(email: string, password: string) {
+      await server().signIn(email, password);
+      await refresh();
+    },
+    async signUp(email: string, password: string) {
+      const result = await server().signUp(email, password);
+      if (!result.needsConfirmation) await refresh();
+      return result;
+    },
+    async createHousehold(name: string, displayName: string) {
+      await server().createHousehold(name, displayName);
+      await refresh();
+    },
+    async joinHousehold(code: string, displayName: string) {
+      await server().joinHousehold(code, displayName);
+      await refresh();
+    },
+    createInvite() {
+      if (!household) throw new Error('Entre em uma casa primeiro.');
+      return server().createInvite(household.id);
+    },
+
+    /** Quantos itens ficaram guardados só neste aparelho e podem ir para a casa. */
+    localItemCount() {
+      return createStore({ storage, key: LOCAL_KEY })
+        .all('items')
+        .filter((i) => !i.deletedAt).length;
+    },
+    /** Copia os itens do aparelho para a casa, sem repetir os que a casa já tem. */
+    async importLocal() {
+      if (!sync) return 0;
+      const status = await sync.run();
+      if (status === 'offline' || status === 'error')
+        throw new Error('Sem conexão com o servidor. Tente de novo.');
+      const local = createStore({ storage, key: LOCAL_KEY });
+      const house = store.all('items');
+      const ids = new Map<string, string>();
+      const items = local.all('items').flatMap((item) => {
+        if (item.deletedAt || findByName(house, item.name)) return [];
+        const id = newId();
+        ids.set(item.id, id);
+        return [{ ...item, id }];
+      });
+      const events = local.all('events').flatMap((event) => {
+        const itemId = ids.get(event.itemId);
+        return itemId ? [{ ...event, id: newId(), itemId }] : [];
+      });
+      store.save({ items, events });
+      local.destroy();
+      await sync?.run(); // se a conexão cair agora, os itens ficam na fila
+      return items.length;
+    },
+    discardLocal() {
+      createStore({ storage, key: LOCAL_KEY }).destroy();
+      emit();
+    },
+
+    /** Mudanças que ainda não chegaram ao servidor. */
+    unsent: () => (household ? store.pendingCount() : 0),
+
+    async leaveHousehold() {
+      if (!household) return;
+      const old = store;
+      await server().leaveHousehold(household.id);
+      open(null);
+      old.destroy();
+      remember();
+      emit();
+    },
+    async signOut() {
+      const old = household ? store : null;
+      await server().signOut();
+      user = null;
+      open(null);
+      // Os dados da casa não ficam no aparelho de quem saiu da conta.
+      old?.destroy();
+      remember();
+      emit();
+    },
+  };
+}

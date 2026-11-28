@@ -1,0 +1,258 @@
+import assert from 'node:assert/strict';
+import { test, vi } from 'vitest';
+import { merge, acknowledge } from '../../src/domain/sync';
+import { toRow, fromRow } from '../../src/domain/rows';
+import { createItem, updateItem } from '../../src/domain/items';
+import { createStore } from '../../src/data/store';
+import { createSync } from '../../src/data/sync';
+import { createSession } from '../../src/data/session';
+import { newId } from '../../src/data/id';
+import { RemoteError, type Household, type Remote, type User } from '../../src/data/remote';
+import type { CollectionName, Collections, Item, Stamped } from '../../src/domain/types';
+
+function memory() {
+  const map = new Map<string, string>();
+  return {
+    map,
+    getItem: (k: string) => map.get(k) ?? null,
+    setItem: (k: string, v: string) => void map.set(k, String(v)),
+    removeItem: (k: string) => void map.delete(k),
+  };
+}
+const at = (seconds: number) => new Date(Date.UTC(2026, 10, 28, 12, 0, seconds)).toISOString();
+const rec = (id: string, seconds: number, name = id) => ({
+  id,
+  name,
+  changedAt: at(seconds),
+  deletedAt: null,
+});
+const item = (id: string, name = id): Item => createItem({ name }, { id, now: Date.parse(at(0)) });
+const offlineError = () => new RemoteError('sem rede', true);
+
+/** Servidor falso com a mesma regra do banco: versão antiga não sobrescreve. */
+function fakeServer() {
+  const data = { items: new Map<string, Stamped>(), events: new Map<string, Stamped>() };
+  const flags = { offline: false, refuse: new Set<string>() };
+  const fail = () => {
+    if (flags.offline) throw offlineError();
+  };
+  return {
+    data,
+    flags,
+    async push<C extends CollectionName>(c: C, records: Collections[C][]) {
+      fail();
+      if (records.some((r) => flags.refuse.has(r.id))) throw new Error('recusado');
+      for (const r of records) {
+        const old = data[c].get(r.id);
+        if (!old || r.changedAt >= old.changedAt) data[c].set(r.id, structuredClone(r));
+      }
+    },
+    async pull<C extends CollectionName>(c: C) {
+      fail();
+      return [...data[c].values()].map((r) => structuredClone(r)) as Collections[C][];
+    },
+  };
+}
+
+test('junção: vale a mudança mais recente', () => {
+  const local = { a: rec('a', 5, 'local'), b: rec('b', 1, 'local'), c: rec('c', 1) };
+  const out = merge(local, { a: true, b: true }, [
+    rec('a', 3, 'servidor'),
+    rec('b', 9, 'servidor'),
+    rec('d', 1),
+  ]);
+  assert.equal(out.records.a?.name, 'local');
+  assert.equal(out.records.b?.name, 'servidor');
+  assert.deepEqual(Object.keys(out.records).sort(), ['a', 'b', 'c', 'd']);
+  assert.deepEqual(out.pending, { a: true });
+  assert.equal(local.b.name, 'local', 'não altera o original');
+});
+
+test('o que mudou durante o envio continua na fila', () => {
+  assert.deepEqual(
+    acknowledge({ a: rec('a', 2), b: rec('b', 1) }, { a: true, b: true }, [rec('a', 1), rec('b', 1)]),
+    { a: true },
+  );
+});
+
+test('linhas do banco vão e voltam', () => {
+  const original = createItem(
+    { name: 'Arroz', quantity: '1,5', unit: 'kg', expiresOn: '2027-01-01' },
+    { id: 'x' },
+  );
+  const row = toRow('items', original, 'casa');
+  assert.equal(row.household_id, 'casa');
+  assert.equal(row.expires_on, '2027-01-01');
+  const back = fromRow('items', {
+    ...row,
+    quantity: '1.500',
+    changed_at: String(row.changed_at).replace('Z', '+00:00'),
+    updated_by: 'u',
+  });
+  assert.deepEqual(back, original);
+});
+
+test('o aparelho guarda os dados e a fila entre aberturas', () => {
+  const storage = memory();
+  createStore({ storage, key: 'k' }).save({ items: [item('1')] });
+  const again = createStore({ storage, key: 'k' });
+  assert.equal(again.get('items', '1')?.name, '1');
+  assert.equal(again.pendingCount(), 1);
+});
+
+test('dado corrompido é preservado em uma cópia', () => {
+  const storage = memory();
+  storage.setItem('k', '{quebrado');
+  assert.deepEqual(createStore({ storage, key: 'k' }).all('items'), []);
+  assert.equal(storage.getItem('k.corrompido'), '{quebrado');
+});
+
+test('sem espaço no aparelho, nada muda na memória', () => {
+  const storage = {
+    ...memory(),
+    setItem() {
+      throw new Error('cheio');
+    },
+  };
+  const store = createStore({ storage, key: 'k' });
+  assert.throws(() => store.save({ items: [item('1')] }), /cheio/);
+  assert.equal(store.get('items', '1'), null);
+});
+
+test('sincroniza dois aparelhos e resolve o conflito', async () => {
+  const server = fakeServer();
+  const [a, b] = [createStore({ storage: memory(), key: 'a' }), createStore({ storage: memory(), key: 'b' })];
+  const syncA = createSync({ store: a, remote: server, householdId: 'c' });
+  const syncB = createSync({ store: b, remote: server, householdId: 'c' });
+  a.save({ items: [item('1', 'Arroz')] });
+  assert.equal(await syncA.run(), 'ok');
+  await syncB.run();
+  assert.equal(b.get('items', '1')?.name, 'Arroz');
+
+  // Os dois mudam sem internet; quem mudou por último vence nos dois.
+  server.flags.offline = true;
+  a.save({ items: [updateItem(a.get('items', '1')!, { name: 'Arroz da A' }, Date.parse(at(10)))] });
+  b.save({ items: [updateItem(b.get('items', '1')!, { name: 'Arroz da B' }, Date.parse(at(20)))] });
+  assert.equal(await syncA.run(), 'offline');
+  assert.equal(a.pendingCount(), 1);
+  server.flags.offline = false;
+  await syncB.run();
+  await syncA.run();
+  assert.equal(a.get('items', '1')?.name, 'Arroz da B');
+  assert.equal(b.get('items', '1')?.name, 'Arroz da B');
+  assert.equal(a.pendingCount(), 0);
+});
+
+test('um registro recusado não trava os outros', async () => {
+  const server = fakeServer();
+  const store = createStore({ storage: memory(), key: 'a' });
+  server.flags.refuse.add('ruim');
+  store.save({ items: [item('ruim'), item('bom')] });
+  assert.equal(await createSync({ store, remote: server, householdId: 'c' }).run(), 'partial');
+  assert.ok(server.data.items.has('bom'));
+  assert.deepEqual(
+    store.pending('items').map((i) => i.id),
+    ['ruim'],
+  );
+});
+
+function fakeAccount(server: ReturnType<typeof fakeServer>) {
+  const state: { user: User | null; household: Household | null } = {
+    user: { id: 'u', email: 'a@x' },
+    household: null,
+  };
+  const remote: Remote = {
+    push: server.push,
+    pull: server.pull,
+    watch: () => () => {},
+    user: async () => state.user,
+    household: async () => state.household,
+    createHousehold: async (name) => {
+      state.household = { id: 'casa', name, members: [] };
+    },
+    joinHousehold: async () => {},
+    createInvite: async () => 'ABC',
+    leaveHousehold: async () => {
+      state.household = null;
+    },
+    signUp: async () => ({ needsConfirmation: false }),
+    signIn: async () => {},
+    signOut: async () => {
+      state.user = null;
+      state.household = null;
+    },
+  };
+  return Object.assign(server, { state, remote });
+}
+
+test('leva os itens do aparelho para a casa sem repetir', async () => {
+  const storage = memory();
+  const server = fakeAccount(fakeServer());
+  server.data.items.set('s1', item('s1', 'Arroz'));
+  let n = 0;
+  const session = createSession({ storage, remote: server.remote, newId: () => 'novo' + ++n });
+  session.store.save({ items: [item('l1', 'arroz'), item('l2', 'Café')] });
+  assert.equal(session.localItemCount(), 2);
+  await session.createHousehold('Casa', 'Ana');
+  assert.equal(await session.importLocal(), 1);
+  assert.deepEqual(
+    session.store
+      .all('items')
+      .map((i) => i.name)
+      .sort(),
+    ['Arroz', 'Café'],
+  );
+  assert.equal(session.localItemCount(), 0);
+  await session.syncNow();
+  assert.ok(server.data.items.has('novo1'));
+});
+
+test('sem internet abre a casa salva; sair da conta apaga os dados dela do aparelho', async () => {
+  const storage = memory();
+  const server = fakeAccount(fakeServer());
+  const first = createSession({ storage, remote: server.remote, newId: () => 'x' });
+  await first.createHousehold('Casa', 'Ana');
+  first.store.save({ items: [item('1')] });
+  await first.syncNow();
+
+  server.flags.offline = true;
+  server.remote.user = async () => {
+    throw offlineError();
+  };
+  const offline = createSession({ storage, remote: server.remote, newId: () => 'x' });
+  await assert.rejects(offline.refresh(), /sem rede/);
+  assert.equal(offline.household?.id, 'casa');
+  assert.equal(offline.store.all('items').length, 1);
+
+  await offline.signOut();
+  assert.equal(storage.getItem('feira.casa.casa'), null);
+  assert.equal(storage.getItem('feira.sessao'), null);
+});
+
+test('conferir a sessão sem novidade não avisa mudança de conta', async () => {
+  const server = fakeAccount(fakeServer());
+  const session = createSession({ storage: memory(), remote: server.remote, newId: () => 'x' });
+  await session.createHousehold('Casa', 'Ana');
+  await session.syncNow();
+  const before = session.household;
+  await session.refresh();
+  assert.deepEqual(session.household, before);
+});
+
+test('item salvo antes do alerta de validade recebe o padrão', () => {
+  const storage = memory();
+  const old: Partial<Item> = item('1');
+  delete old.alertDays;
+  storage.setItem('k', JSON.stringify({ items: { 1: old }, events: {}, pending: {} }));
+  assert.equal(createStore({ storage, key: 'k' }).get('items', '1')?.alertDays, 7);
+});
+
+test('identificadores válidos, com ou sem randomUUID', () => {
+  const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+  assert.match(newId(), uuid);
+  vi.stubGlobal('crypto', { getRandomValues: crypto.getRandomValues.bind(crypto) });
+  const made = new Set(Array.from({ length: 200 }, newId));
+  vi.unstubAllGlobals();
+  assert.equal(made.size, 200);
+  for (const id of made) assert.match(id, uuid);
+});

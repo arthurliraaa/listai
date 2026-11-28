@@ -1,0 +1,61 @@
+import { useState } from 'react';
+import { savedInvite } from '../../data/invite';
+import { Segmented } from '../../ui/parts';
+import { useSession } from '../../ui/session';
+import { useToast } from '../../ui/toastContext';
+import { CardForm, TextField } from './common';
+
+const MODES = [
+  { id: 'entrar', name: 'Entrar' },
+  { id: 'criar', name: 'Criar conta' },
+] as const;
+
+/** Entrar ou criar a conta. */
+export function Account() {
+  const session = useSession();
+  const toast = useToast();
+  const [mode, setMode] = useState<(typeof MODES)[number]['id']>('entrar');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const creating = mode === 'criar';
+
+  async function submit() {
+    if (!email.trim() || !password) throw new Error('Preencha o e-mail e a senha.');
+    if (!creating) return session.signIn(email.trim(), password);
+    if (password.length < 8) throw new Error('A senha precisa ter pelo menos 8 caracteres.');
+    const result = await session.signUp(email.trim(), password);
+    if (result.needsConfirmation) {
+      setMode('entrar');
+      toast(`Enviamos um link para ${email.trim()}. Confirme e depois entre.`);
+    }
+  }
+
+  return (
+    <>
+      <p className="text-muted">
+        {savedInvite()
+          ? 'Você recebeu um convite. Entre ou crie sua conta para participar da casa.'
+          : 'Entre para compartilhar a despensa e a lista com as pessoas da casa.'}
+      </p>
+      <Segmented label="Conta" options={MODES} value={mode} onChange={setMode} />
+      <CardForm key={mode} submit={creating ? 'Criar conta' : 'Entrar'} onSubmit={submit}>
+        <TextField
+          id="email"
+          label="E-mail"
+          type="email"
+          autoComplete="email"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+        />
+        <TextField
+          id="password"
+          label="Senha"
+          type="password"
+          autoComplete={creating ? 'new-password' : 'current-password'}
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+        />
+      </CardForm>
+    </>
+  );
+}

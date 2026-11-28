@@ -1,0 +1,142 @@
+// Imita as chamadas HTTP do Supabase. O app usa a biblioteca verdadeira; só a rede é simulada.
+// As regras de acesso do banco são testadas à parte, em supabase/tests.
+import { randomUUID } from 'node:crypto';
+import type { BrowserContext } from '@playwright/test';
+
+const HOST = 'https://fake.supabase.co';
+
+interface Row {
+  id: string;
+  household_id: string;
+  changed_at: string;
+  [key: string]: unknown;
+}
+interface House {
+  id: string;
+  name: string;
+  members: { userId: string; name: string; role: 'owner' | 'member' }[];
+}
+
+export function createFakeSupabase() {
+  const users = new Map<string, { id: string; password: string }>();
+  const houses = new Map<string, House>();
+  const invites = new Map<string, string>();
+  const tables: Record<string, Map<string, Row>> = { items: new Map(), stock_events: new Map() };
+
+  const encode = (value: object) => Buffer.from(JSON.stringify(value)).toString('base64url');
+  function session(email: string) {
+    const id = users.get(email)!.id;
+    const exp = Math.floor(Date.now() / 1000) + 3600;
+    const token = `${encode({ alg: 'HS256', typ: 'JWT' })}.${encode({ sub: id, email, exp, role: 'authenticated' })}.assinatura`;
+    return {
+      access_token: token,
+      token_type: 'bearer',
+      expires_in: 3600,
+      expires_at: exp,
+      refresh_token: `renovar-${id}`,
+      user: {
+        id,
+        email,
+        aud: 'authenticated',
+        app_metadata: {},
+        user_metadata: {},
+        created_at: new Date().toISOString(),
+      },
+    };
+  }
+  const userOf = (authorization = '') => {
+    const part = authorization.split('.')[1];
+    return part ? (JSON.parse(Buffer.from(part, 'base64url').toString()).sub as string) : '';
+  };
+
+  type Reply = [number, unknown];
+  function handle(method: string, url: URL, body: Record<string, unknown> | Row[], user: string): Reply {
+    const path = url.pathname;
+    const data = body as Record<string, string>;
+    if (path === '/auth/v1/signup') {
+      users.set(data.email!, { id: randomUUID(), password: data.password! });
+      return [200, session(data.email!)];
+    }
+    if (path === '/auth/v1/token') {
+      if (users.get(data.email!)?.password !== data.password)
+        return [400, { code: 400, error_code: 'invalid_credentials', msg: 'Invalid login credentials' }];
+      return [200, session(data.email!)];
+    }
+    if (path === '/auth/v1/logout') return [204, null];
+
+    const rpc = path.replace('/rest/v1/rpc/', '');
+    if (rpc === 'my_households')
+      return [200, [...houses.values()].filter((h) => h.members.some((m) => m.userId === user))];
+    if (rpc === 'create_household') {
+      const id = randomUUID();
+      houses.set(id, {
+        id,
+        name: data.p_name!,
+        members: [{ userId: user, name: data.p_display_name!, role: 'owner' }],
+      });
+      return [200, id];
+    }
+    if (rpc === 'create_invite') {
+      invites.set('ABCDEF1234', data.p_household!);
+      return [200, 'ABCDEF1234'];
+    }
+    if (rpc === 'join_household') {
+      const id = invites.get(data.p_code!);
+      if (!id) return [400, { code: 'P0001', message: 'convite_invalido' }];
+      houses.get(id)!.members.push({ userId: user, name: data.p_display_name!, role: 'member' });
+      return [200, id];
+    }
+    if (rpc === 'leave_household') {
+      const house = houses.get(data.p_household!)!;
+      house.members = house.members.filter((m) => m.userId !== user);
+      return [204, null];
+    }
+
+    const table = tables[path.replace('/rest/v1/', '')];
+    if (table && method === 'POST') {
+      for (const row of body as Row[]) {
+        const old = table.get(row.id);
+        if (!old || Date.parse(row.changed_at) >= Date.parse(old.changed_at)) table.set(row.id, row);
+      }
+      return [201, null];
+    }
+    if (table && method === 'GET') {
+      const house = url.searchParams.get('household_id')?.replace('eq.', '');
+      const offset = Number(url.searchParams.get('offset') ?? 0);
+      const limit = Number(url.searchParams.get('limit') ?? 1000);
+      return [200, [...table.values()].filter((r) => r.household_id === house).slice(offset, offset + limit)];
+    }
+    return [404, { message: `rota desconhecida: ${method} ${path}` }];
+  }
+
+  return {
+    names: () => [...tables.items!.values()].map((r) => r.name),
+    /** Liga um navegador ao servidor falso. offline() devolve true para simular queda de conexão. */
+    async connect(context: BrowserContext, offline: () => boolean = () => false) {
+      // Tempo real: a conexão abre e fica muda; os testes sincronizam por outros caminhos.
+      await context.routeWebSocket(/fake\.supabase\.co/, () => {});
+      await context.route(`${HOST}/**`, async (route) => {
+        const request = route.request();
+        const headers = {
+          'access-control-allow-origin': '*',
+          'access-control-allow-headers': '*',
+          'access-control-allow-methods': '*',
+        };
+        if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers });
+        if (offline()) return route.abort('internetdisconnected');
+        const [status, reply] = handle(
+          request.method(),
+          new URL(request.url()),
+          request.postData() ? request.postDataJSON() : {},
+          userOf(request.headers().authorization),
+        );
+        await route.fulfill({
+          status,
+          headers,
+          contentType: 'application/json',
+          body: reply === null ? '' : JSON.stringify(reply),
+        });
+      });
+    },
+  };
+}

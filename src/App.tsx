@@ -1,0 +1,67 @@
+import { useEffect } from 'react';
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router';
+import { isOffline } from './data/remote';
+import type { Session } from './data/session';
+import { Home } from './screens/Home';
+import { House } from './screens/house/House';
+import { ItemDetail } from './screens/ItemDetail';
+import { EditItem, NewItem } from './screens/ItemForm';
+import { Pantry } from './screens/Pantry';
+import { ShoppingList } from './screens/ShoppingList';
+import { SessionContext } from './ui/session';
+import { useToast } from './ui/toastContext';
+import { ToastProvider } from './ui/ToastProvider';
+
+/** Sincroniza ao abrir, ao voltar para o app e quando a internet volta. */
+function KeepInSync({ session }: { session: Session }) {
+  const toast = useToast();
+  useEffect(() => {
+    const sync = () => {
+      session.refresh().catch((error: Error) => {
+        if (isOffline(error)) void session.syncNow();
+        else toast(error.message);
+      });
+    };
+    const visible = () => {
+      if (!document.hidden) sync();
+    };
+    const storage = (e: StorageEvent) => {
+      if (e.key) session.reload(e.key);
+    };
+    window.addEventListener('online', sync);
+    window.addEventListener('storage', storage);
+    document.addEventListener('visibilitychange', visible);
+    sync();
+    return () => {
+      window.removeEventListener('online', sync);
+      window.removeEventListener('storage', storage);
+      document.removeEventListener('visibilitychange', visible);
+    };
+  }, [session, toast]);
+  return null;
+}
+
+export function App({ session }: { session: Session }) {
+  return (
+    <SessionContext value={session}>
+      <ToastProvider>
+        <KeepInSync session={session} />
+        {/* A busca da despensa vive no endereço: com transições, digitar rápido perderia letras. */}
+        <BrowserRouter useTransitions={false}>
+          <div className="mx-auto flex h-dvh max-w-130 flex-col">
+            <Routes>
+              <Route path="/" element={<Home />} />
+              <Route path="/despensa" element={<Pantry />} />
+              <Route path="/item/:id" element={<ItemDetail />} />
+              <Route path="/novo" element={<NewItem />} />
+              <Route path="/editar/:id" element={<EditItem />} />
+              <Route path="/lista" element={<ShoppingList />} />
+              <Route path="/casa" element={<House />} />
+              <Route path="*" element={<Navigate to="/" replace />} />
+            </Routes>
+          </div>
+        </BrowserRouter>
+      </ToastProvider>
+    </SessionContext>
+  );
+}

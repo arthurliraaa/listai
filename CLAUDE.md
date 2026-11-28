@@ -1,0 +1,18 @@
+# Listaí — guia para agentes
+
+PWA de despensa e feira. TypeScript estrito, React 19, React Router, Tailwind CSS 4, Vite, Supabase. Produto e fases em [docs/projeto.md](docs/projeto.md).
+
+## Camadas
+| Camada | Pasta | Regra |
+|---|---|---|
+| Domínio | `src/domain/` | Regras puras. Sem React, DOM nem armazenamento. |
+| Dados | `src/data/`, `supabase/` | `store.ts` (aparelho), `sync.ts`, `remote.ts` (único que fala com o Supabase), `session.ts`. |
+| Interface | `src/screens/`, `src/ui/` | Componentes. Chamam o domínio; não repetem regras. Leem os dados por `useSession()`. |
+
+## Regras
+- `dangerouslySetInnerHTML` só em `ui/Art.tsx`, com desenhos fixos do próprio app.
+- Toda mudança de registro passa pelo domínio, que atualiza `changedAt`. Exclusão é `deletedAt`.
+- Campo novo: `domain/types.ts`, `domain/rows.ts`, migração nova em `supabase/migrations/`, teste em `supabase/tests/` e valor padrão para dados já salvos em `data/store.ts`.
+- Migrações: o agente escreve, quem executa em um projeto real é a pessoa usuária. Não editar migração já aplicada.
+- Cores vêm dos tokens de `src/index.css` (valem nos dois temas).
+- Antes de concluir: `npm run check`; se mexeu na interface, `npm run test:e2e`; se mexeu no banco, `npm run test:db`.

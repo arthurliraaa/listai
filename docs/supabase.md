@@ -1,0 +1,23 @@
+# Ligar o compartilhamento da casa (Supabase)
+
+Sem estes passos o app funciona apenas no aparelho.
+
+1. Crie um projeto em <https://supabase.com> (escolha a região de São Paulo).
+2. Abra **SQL Editor** e execute, uma única vez cada e nesta ordem, o conteúdo de:
+   1. [`supabase/migrations/20261128000000_inicial.sql`](../supabase/migrations/20261128000000_inicial.sql)
+   2. [`supabase/migrations/20261128010000_alerta_validade.sql`](../supabase/migrations/20261128010000_alerta_validade.sql)
+3. Em **Authentication → URL Configuration**, informe em *Site URL* o endereço do app (para testar no computador, `http://localhost:5600`) e inclua `http://localhost:5600/casa` em *Redirect URLs*.
+4. Em **Authentication → Sign In / Providers → Email**:
+   - defina a senha mínima de 8 caracteres;
+   - decida sobre **Confirm email**. O envio de e-mail incluído no Supabase é bastante limitado (poucas mensagens e, em projetos novos, apenas para endereços da própria equipe). Para a confirmação funcionar para a família, configure um SMTP próprio. Para um primeiro teste, é possível desligar a confirmação, sabendo que então qualquer pessoa pode criar conta com qualquer e-mail (ela continua sem acesso à sua casa sem um convite).
+5. Copie `.env.example` para `.env.local` e preencha `VITE_SUPABASE_URL` e `VITE_SUPABASE_ANON_KEY` com a *Project URL* e a chave pública (*anon* ou *publishable*) de **Project Settings → API**. **Nunca** use a chave `service_role` ou *secret*.
+6. Pare e inicie de novo o `npm run dev`.
+7. No app, abra **Casa**, crie a conta, crie a casa e envie o convite.
+
+Ao publicar o app, atualize o *Site URL* e o *Redirect URLs* com o endereço publicado (incluindo `/casa`) e cadastre as duas variáveis no serviço de hospedagem.
+
+## Pontos a conferir
+
+- O plano gratuito costuma pausar projetos sem uso por cerca de uma semana. Confira a regra atual no site.
+- O convite vale por 7 dias e permite a entrada de quem tiver o link. Cada casa aceita até 20 pessoas.
+- A recuperação de senha pelo app ainda não existe; por enquanto, use o painel do Supabase.

@@ -1,0 +1,169 @@
+import { useState } from 'react';
+import { useSession } from '../../ui/session';
+import { styles } from '../../ui/styles';
+import { SYNC_TEXT, plural } from '../../ui/syncText';
+import { useToast } from '../../ui/toastContext';
+import { ErrorText, SignOutButton } from './common';
+import { useTask } from './useTask';
+
+/** Oferece levar para a casa o que foi cadastrado só neste aparelho. */
+function ImportLocal() {
+  const session = useSession();
+  const toast = useToast();
+  const { busy, error, run } = useTask();
+  const [confirming, setConfirming] = useState(false);
+  const count = session.localItemCount();
+  if (!count) return null;
+  return (
+    <div className={`${styles.card} flex flex-col gap-2.5`}>
+      <h2>Levar o que estava neste aparelho?</h2>
+      <p className="text-muted">
+        {plural(count, 'item está', 'itens estão')} só neste aparelho. Os que a casa já tiver não são
+        repetidos.
+      </p>
+      <button
+        type="button"
+        disabled={busy}
+        className={styles.primary}
+        onClick={() =>
+          void run(async () => {
+            const added = await session.importLocal();
+            toast(
+              session.unsent()
+                ? `${plural(added, 'item copiado', 'itens copiados')}. O envio termina quando houver conexão.`
+                : `${plural(added, 'item enviado', 'itens enviados')} para a casa.`,
+            );
+          })
+        }
+      >
+        Levar para a casa
+      </button>
+      <button
+        type="button"
+        disabled={busy}
+        className={styles.text}
+        onClick={() => {
+          if (confirming) session.discardLocal();
+          else setConfirming(true);
+        }}
+      >
+        {confirming ? 'Toque de novo para apagar do aparelho' : 'Não levar e apagar do aparelho'}
+      </button>
+      <ErrorText message={error} />
+    </div>
+  );
+}
+
+function Invite() {
+  const session = useSession();
+  const toast = useToast();
+  const { busy, error, run } = useTask();
+  const [code, setCode] = useState('');
+
+  if (!code) {
+    return (
+      <>
+        <button
+          type="button"
+          disabled={busy}
+          className={styles.primary}
+          onClick={() => void run(async () => setCode(await session.createInvite()))}
+        >
+          Convidar alguém
+        </button>
+        <ErrorText message={error} />
+      </>
+    );
+  }
+
+  const link = `${location.origin}/casa?convite=${code}`;
+  async function share() {
+    try {
+      if (navigator.share)
+        await navigator.share({ title: 'Listaí', text: 'Entre na nossa casa no Listaí:', url: link });
+      else {
+        await navigator.clipboard.writeText(link);
+        toast('Link copiado.');
+      }
+    } catch (e) {
+      if ((e as Error).name !== 'AbortError') toast('Copie o link pelo campo acima.');
+    }
+  }
+
+  return (
+    <div className={`${styles.card} flex flex-col gap-2.5`}>
+      <h2>Convite</h2>
+      <p className="font-display text-center text-3xl tracking-widest wrap-anywhere select-all">{code}</p>
+      <p className="text-muted text-[13px]">
+        Vale por 7 dias. Envie só para quem mora ou faz a feira com você.
+      </p>
+      <input
+        readOnly
+        aria-label="Link do convite"
+        className="bg-bg min-h-12 w-full rounded-full px-4 text-[13px]"
+        value={link}
+        onFocus={(e) => e.target.select()}
+      />
+      <button type="button" className={styles.primary} onClick={() => void share()}>
+        Enviar convite
+      </button>
+    </div>
+  );
+}
+
+export function Members() {
+  const session = useSession();
+  const { busy, error, run } = useTask();
+  const [confirming, setConfirming] = useState(false);
+  const household = session.household!;
+  const waiting = session.unsent();
+  const status =
+    SYNC_TEXT[session.syncStatus] ??
+    (waiting
+      ? `${plural(waiting, 'mudança aguardando', 'mudanças aguardando')} envio.`
+      : 'Tudo sincronizado.');
+
+  return (
+    <>
+      <ImportLocal />
+      <ul className={`${styles.card} py-1!`}>
+        {household.members.map((m) => (
+          <li
+            key={m.userId}
+            className="border-line flex min-h-13.5 flex-wrap items-center justify-between gap-x-2.5 border-b text-sm last:border-b-0"
+          >
+            <strong>
+              {m.name}
+              {m.userId === session.user?.id ? ' (você)' : ''}
+            </strong>
+            <span className="text-muted">{m.role === 'owner' ? 'criou a casa' : ''}</span>
+          </li>
+        ))}
+      </ul>
+      <Invite />
+      <p role="status" className="text-muted text-center text-[13px]">
+        {status}
+      </p>
+      <button type="button" className={styles.text} onClick={() => void run(() => session.syncNow())}>
+        Sincronizar agora
+      </button>
+      <button
+        type="button"
+        disabled={busy}
+        className={styles.textDanger}
+        onClick={() => {
+          if (!confirming) setConfirming(true);
+          else void run(() => session.leaveHousehold());
+        }}
+      >
+        {!confirming
+          ? 'Sair da casa'
+          : household.members.length === 1
+            ? 'Você é a única pessoa: os dados serão apagados. Toque de novo.'
+            : 'Toque de novo para sair da casa'}
+      </button>
+      <ErrorText message={error} />
+      <SignOutButton />
+    </>
+  );
+}

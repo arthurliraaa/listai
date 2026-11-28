@@ -1,0 +1,104 @@
+// Duas pessoas compartilhando a casa, com o Supabase simulado na rede.
+import { expect, test, type Browser, type Page } from '@playwright/test';
+import { createFakeSupabase } from './fake-supabase';
+import { openTab, sees, shot, watchErrors } from './helpers';
+
+async function signUp(page: Page, email: string) {
+  await page.getByRole('button', { name: 'Criar conta' }).first().click();
+  await page.getByLabel('E-mail').fill(email);
+  await page.getByLabel('Senha').fill('senha-segura');
+  await page.locator('form').getByRole('button', { name: 'Criar conta' }).click();
+}
+
+test('compartilhar a casa: conta, convite, sincronização e saída', async ({ browser }) => {
+  const server = createFakeSupabase();
+  let anaOffline = false;
+  async function person(b: Browser, offline?: () => boolean) {
+    // O service worker é testado em app.spec; aqui ele atrapalharia a simulação da rede.
+    const context = await b.newContext({ serviceWorkers: 'block' });
+    await server.connect(context, offline);
+    return context.newPage();
+  }
+
+  const ana = await person(browser, () => anaOffline);
+  const anaErrors = watchErrors(ana);
+  await ana.goto('/lista');
+  await ana.getByRole('textbox', { name: 'Adicionar à lista' }).fill('Café');
+  await ana.getByRole('button', { name: 'Adicionar', exact: true }).click();
+
+  await openTab(ana, 'Casa');
+  await ana.getByLabel('E-mail').fill('ana@teste.com');
+  await ana.getByLabel('Senha').fill('errada');
+  await ana.locator('form').getByRole('button', { name: 'Entrar' }).click();
+  await sees(ana, 'E-mail ou senha incorretos');
+  anaErrors.length = 0;
+
+  await signUp(ana, 'ana@teste.com');
+  await sees(ana, 'Criar a casa');
+  await shot(ana, '20-criar-casa');
+  await ana.getByLabel('Nome da casa').fill('Casa Lira');
+  await ana.getByLabel('Seu nome').first().fill('Ana');
+  await ana.getByRole('button', { name: 'Criar casa' }).click();
+  await sees(ana, 'Levar o que estava neste aparelho?');
+  await ana.getByRole('button', { name: 'Levar para a casa' }).click();
+  await sees(ana, '1 item enviado');
+  await sees(ana, 'Tudo sincronizado');
+  expect(server.names()).toContain('Café');
+
+  await ana.getByRole('button', { name: 'Convidar alguém' }).click();
+  await sees(ana, 'ABCDEF1234');
+  await shot(ana, '21-convite');
+  const link = await ana.getByRole('textbox', { name: 'Link do convite' }).inputValue();
+
+  const bia = await person(browser);
+  const biaErrors = watchErrors(bia);
+  await bia.goto(link);
+  await sees(bia, 'Você recebeu um convite');
+  await expect(bia).toHaveURL(/\/casa$/);
+  await signUp(bia, 'bia@teste.com');
+  await sees(bia, 'Entrar com convite');
+  await expect(bia.getByLabel('Código do convite')).toHaveValue('ABCDEF1234');
+  await bia.getByLabel('Seu nome').first().fill('Bia');
+  await bia.getByRole('button', { name: 'Entrar na casa' }).click();
+  await sees(bia, 'Bia (você)');
+  await openTab(bia, 'Lista');
+  await sees(bia, 'Café');
+
+  await bia.getByRole('checkbox', { name: 'No carrinho: Café' }).check();
+  await sees(bia, '1 de 1 no carrinho');
+  await openTab(ana, 'Lista');
+  await expect(async () => {
+    await ana.evaluate(() => window.dispatchEvent(new Event('online')));
+    await expect(ana.getByText('1 de 1 no carrinho')).toBeVisible({ timeout: 500 });
+  }).toPass();
+
+  anaOffline = true;
+  await ana.getByRole('textbox', { name: 'Adicionar à lista' }).fill('Leite');
+  await ana.getByRole('button', { name: 'Adicionar', exact: true }).click();
+  await openTab(ana, 'Início');
+  await sees(ana, 'Sem conexão');
+  expect(server.names()).not.toContain('Leite');
+  await ana.reload();
+  await openTab(ana, 'Lista');
+  await sees(ana, 'Leite');
+  anaOffline = false;
+  await ana.evaluate(() => window.dispatchEvent(new Event('online')));
+  await expect.poll(() => server.names()).toContain('Leite');
+  anaErrors.length = 0; // falhas de rede acima são esperadas
+
+  await openTab(bia, 'Casa');
+  await bia.getByRole('button', { name: 'Sair da conta' }).click();
+  await sees(bia, 'Entre para compartilhar');
+  const keys = await bia.evaluate(() => Object.keys(localStorage));
+  expect(keys.filter((k) => k.startsWith('feira.casa.') || k === 'feira.sessao')).toEqual([]);
+  await openTab(bia, 'Lista');
+  await expect(bia.getByText('Café')).toHaveCount(0);
+
+  await openTab(ana, 'Casa');
+  await ana.getByRole('button', { name: 'Sair da casa' }).click();
+  await ana.getByRole('button', { name: /Toque de novo/ }).click();
+  await sees(ana, 'Criar a casa');
+
+  expect(anaErrors).toEqual([]);
+  expect(biaErrors).toEqual([]);
+});
