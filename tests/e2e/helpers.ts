@@ -39,10 +39,16 @@ export const inDays = (days: number) => {
 /** Navega pela barra inferior, sem recarregar a página. */
 export async function openTab(
   page: Page,
-  name: 'Início' | 'Despensa' | 'Escanear produto' | 'Lista' | 'Casa',
+  name: 'Início' | 'Despensa' | 'Escanear produto' | 'Lista' | 'Receitas',
 ) {
   const nav = page.getByRole('navigation', { name: 'Principal' });
   await nav.getByRole('link', { name: new RegExp(`^${name}`) }).click();
+}
+
+/** A casa fica no cabeçalho do Início. */
+export async function openHouse(page: Page) {
+  await openTab(page, 'Início');
+  await page.getByRole('link', { name: /^Casa/ }).click();
 }
 
 export const sees = (page: Page, text: string) => expect(page.getByText(text).first()).toBeVisible();

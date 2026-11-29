@@ -16,6 +16,7 @@ PWA de despensa e feira. TypeScript estrito, React 19, React Router, Tailwind CS
 - Migrações: o agente escreve, quem executa em um projeto real é a pessoa usuária. Não editar migração já aplicada.
 - Cores vêm dos tokens de `src/index.css` (valem nos dois temas).
 - Dinheiro é inteiro em centavos (`domain/money.ts`).
+- Receitas: regras em `domain/recipes.ts`, medidas em `domain/units.ts`. Ingredientes vão inteiros dentro da receita; o que vem do servidor passa por `cleanIngredients`.
 - Carrinho e feiras são registros de preço (`kind`: `seen`, `cart`, `bought`); as mudanças passam por `domain/shopping.ts`.
 - `zxing-wasm` fica com a versão exata pedida por `barcode-detector` (há teste). O motor `.wasm` é servido pelo app.
 - Novo endereço externo: liberar na política de segurança de `vercel.json` (os testes E2E do leitor a aplicam).

@@ -80,6 +80,12 @@ const schema = z.object({
     .transform((s) => s || null),
   onList: z.boolean(),
   checked: z.boolean(),
+  listNote: z
+    .string()
+    .trim()
+    .max(120, 'Anotação da lista longa demais.')
+    .nullable()
+    .transform((s) => s || null),
 });
 
 /** Campos como chegam do formulário: quantidade pode ser texto e a unidade, qualquer texto. */
@@ -104,6 +110,8 @@ function validate(draft: Draft): Item {
     quantity,
     unit,
     checked: data.checked && (data.status !== 'tem' || data.onList),
+    // Fora da lista, a anotação da lista não faz sentido.
+    listNote: data.status !== 'tem' || data.onList ? data.listNote : null,
   };
 }
 
@@ -119,6 +127,7 @@ export function createItem(input: ItemInput, { id, now = Date.now() }: { id: str
     id,
     onList: false,
     checked: false,
+    listNote: null,
     deletedAt: null,
     changedAt: stamp(null, now),
   });

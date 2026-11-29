@@ -13,16 +13,20 @@ function ImportLocal() {
   const { busy, error, run } = useTask();
   const [confirming, setConfirming] = useState(false);
   const local = session.localSummary();
-  if (!local.items && !local.prices) return null;
-  const describe = ({ items, prices }: typeof local) =>
-    [items && plural(items, 'item', 'itens'), prices && plural(prices, 'preço', 'preços')]
+  if (!local.items && !local.prices && !local.recipes) return null;
+  const describe = ({ items, prices, recipes }: typeof local) =>
+    [
+      items && plural(items, 'item', 'itens'),
+      prices && plural(prices, 'preço', 'preços'),
+      recipes && plural(recipes, 'receita', 'receitas'),
+    ]
       .filter(Boolean)
-      .join(' e ') || 'nada novo';
+      .join(', ') || 'nada novo';
   return (
     <div className={`${styles.card} flex flex-col gap-2.5`}>
       <h2>Levar o que estava neste aparelho?</h2>
       <p className="text-muted">
-        Só neste aparelho: {describe(local)}. Itens, mercados e produtos que a casa já tiver não são
+        Só neste aparelho: {describe(local)}. Itens, mercados, produtos e receitas que a casa já tiver não são
         repetidos.
       </p>
       <button

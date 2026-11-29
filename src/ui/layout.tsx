@@ -1,4 +1,4 @@
-import { ChevronLeft, Leaf, Package, ScanBarcode, ShoppingBasket, Users } from 'lucide-react';
+import { ChevronLeft, Leaf, Package, ScanBarcode, ShoppingBasket, Soup } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Link, NavLink } from 'react-router';
 import { isoDate } from '../domain/dates';
@@ -57,7 +57,7 @@ const ITEMS = [
   { to: '/despensa', label: 'Despensa', Icon: Package },
   { to: '/mercado', label: 'Escanear produto', Icon: ScanBarcode },
   { to: '/lista', label: 'Lista', Icon: ShoppingBasket },
-  { to: '/casa', label: 'Casa', Icon: Users },
+  { to: '/receitas', label: 'Receitas', Icon: Soup },
 ];
 
 function Nav() {

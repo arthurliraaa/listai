@@ -159,11 +159,12 @@ export function createSession({ storage, remote, newId }: Options) {
       return {
         items: local.all('items').filter((i) => !i.deletedAt).length,
         prices: local.all('prices').filter((p) => !p.deletedAt).length,
+        recipes: local.all('recipes').filter((r) => !r.deletedAt).length,
       };
     },
     /** Copia o que está no aparelho para a casa, sem repetir o que a casa já tem. */
     async importLocal() {
-      if (!sync) return { items: 0, prices: 0 };
+      if (!sync) return { items: 0, prices: 0, recipes: 0 };
       const status = await sync.run();
       if (status === 'offline' || status === 'error')
         throw new Error('Sem conexão com o servidor. Tente de novo.');
@@ -174,12 +175,13 @@ export function createSession({ storage, remote, newId }: Options) {
         markets: from.all('markets'),
         products: from.all('products'),
         prices: from.all('prices'),
+        recipes: from.all('recipes'),
       });
       const added = mergeIntoHouse(everything(local), everything(store), newId);
       store.save({ ...added });
       local.destroy();
       await sync?.run(); // se a conexão cair agora, tudo fica na fila
-      return { items: added.items.length, prices: added.prices.length };
+      return { items: added.items.length, prices: added.prices.length, recipes: added.recipes.length };
     },
     discardLocal() {
       createStore({ storage, key: LOCAL_KEY }).destroy();

@@ -5,8 +5,10 @@ import { greeting, isoDate, longDate, monthName } from '../domain/dates';
 import { monthSummary } from '../domain/events';
 import { alive, counts, expiryAlerts, expiryInfo, findByName } from '../domain/items';
 import { formatMoney } from '../domain/money';
+import { suggestRecipe } from '../domain/recipes';
 import { Blob } from '../ui/Art';
 import { useForecast } from '../ui/ForecastCard';
+import { recipePath, usePantry } from '../ui/recipes';
 import { Screen } from '../ui/layout';
 import { EmptyState, Chip, LEVEL_TONE, Tag, itemPath } from '../ui/parts';
 import { useSession } from '../ui/session';
@@ -32,6 +34,7 @@ export function Home() {
   const missing = SUGGESTIONS.filter((name) => !findByName(items, name));
   const notice = session.household ? SYNC_TEXT[session.syncStatus] : undefined;
   const { total: amount } = useForecast();
+  const recipe = suggestRecipe(session.store.all('recipes'), usePantry());
 
   const quick = missing.length > 0 && alive(items).length < 6 && (
     <section className="flex flex-col gap-2.5">
@@ -119,6 +122,18 @@ export function Home() {
             <div className="bg-sage text-sage-ink rounded-[28px] px-5 py-4 font-bold">
               Nenhum alerta de validade agora. Informe a validade de um item para ser avisado.
             </div>
+          )}
+
+          {recipe && (
+            <Link
+              to={recipePath(recipe.recipe)}
+              className="bg-sage text-sage-ink flex min-h-14 items-center justify-between gap-2.5 rounded-[28px] px-5 py-2 text-sm font-bold"
+            >
+              <span className="min-w-0 wrap-anywhere">
+                {recipe.recipe.name} aproveita: {recipe.item.name.toLocaleLowerCase('pt-BR')}
+              </span>
+              <ArrowRight aria-hidden size={20} className="shrink-0" />
+            </Link>
           )}
 
           <Link

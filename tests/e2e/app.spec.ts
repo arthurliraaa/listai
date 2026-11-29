@@ -1,6 +1,6 @@
 // Uso no próprio aparelho, sem servidor.
 import { expect, test, type Page } from '@playwright/test';
-import { inDays, openTab, sees, shot, watchErrors } from './helpers';
+import { inDays, openHouse, openTab, sees, shot, watchErrors } from './helpers';
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('feira.backend', 'local'));
@@ -164,7 +164,7 @@ test('tema, tela estreita e uso sem internet', async ({ page, context }) => {
   const errors = watchErrors(page);
   await addItem(page, 'Supercalifragilisticoexpialidociosoprodutodelimpeza', { expires: inDays(1) });
   await addItem(page, 'Arroz');
-  await openTab(page, 'Casa');
+  await openHouse(page);
   await sees(page, 'Dados neste aparelho');
   await shot(page, '07-casa');
   await page.getByRole('button', { name: 'Escuro' }).click();
@@ -192,6 +192,8 @@ test('tema, tela estreita e uso sem internet', async ({ page, context }) => {
     `/item/${id}`,
     `/editar/${id}`,
     ...market,
+    '/receitas',
+    '/receitas/nova',
   ]) {
     await page.goto(path);
     await page.locator('main').waitFor();

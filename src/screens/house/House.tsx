@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Heading, Screen } from '../../ui/layout';
+import { BackLink, Heading, Screen } from '../../ui/layout';
 import { Segmented } from '../../ui/parts';
 import { useSession } from '../../ui/session';
 import { styles } from '../../ui/styles';
@@ -37,10 +37,13 @@ export function House() {
       title={title}
       nav
       header={
-        <Heading
-          title={title}
-          subtitle={household ? plural(household.members.length, 'pessoa', 'pessoas') : null}
-        />
+        <>
+          <BackLink to="/" label="Voltar ao início" />
+          <Heading
+            title={title}
+            subtitle={household ? plural(household.members.length, 'pessoa', 'pessoas') : null}
+          />
+        </>
       }
     >
       {!session.cloud ? (

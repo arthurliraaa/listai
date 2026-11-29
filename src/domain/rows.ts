@@ -1,4 +1,5 @@
 // Converte os registros do app (camelCase) nas linhas do banco (snake_case) e de volta.
+import { cleanIngredients } from './recipes';
 import type { CollectionName, Collections } from './types';
 
 export const TABLES: Record<CollectionName, string> = {
@@ -7,6 +8,7 @@ export const TABLES: Record<CollectionName, string> = {
   markets: 'markets',
   products: 'products',
   prices: 'prices',
+  recipes: 'recipes',
 };
 
 const STAMP = { changedAt: 'changed_at', deletedAt: 'deleted_at' } as const;
@@ -26,6 +28,7 @@ const FIELDS: { [C in CollectionName]: Record<keyof Collections[C], string> } = 
     brand: 'brand',
     onList: 'on_list',
     checked: 'checked',
+    listNote: 'list_note',
     ...STAMP,
   },
   events: {
@@ -63,6 +66,14 @@ const FIELDS: { [C in CollectionName]: Record<keyof Collections[C], string> } = 
     purchaseId: 'purchase_id',
     ...STAMP,
   },
+  recipes: {
+    id: 'id',
+    name: 'name',
+    servings: 'servings',
+    ingredients: 'ingredients',
+    steps: 'steps',
+    ...STAMP,
+  },
 };
 
 // Colunas "numeric", que podem chegar como texto.
@@ -92,5 +103,6 @@ export function fromRow<C extends CollectionName>(collection: C, row: Row): Coll
   record.changedAt = new Date(record.changedAt as string).toISOString();
   if (record.deletedAt) record.deletedAt = new Date(record.deletedAt as string).toISOString();
   for (const key of DECIMALS[collection] ?? []) if (record[key] !== null) record[key] = Number(record[key]);
+  if (collection === 'recipes') record.ingredients = cleanIngredients(record.ingredients);
   return record as unknown as Collections[C];
 }

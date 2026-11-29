@@ -1,4 +1,5 @@
 import type { LocationId, SectorId, Status, Unit } from './sectors';
+import type { RecipeUnit } from './units';
 
 /** Todo registro sincronizado: vale a versão com changedAt mais recente; excluir é preencher deletedAt. */
 export interface Stamped {
@@ -20,6 +21,23 @@ export interface Item extends Stamped {
   brand: string | null;
   onList: boolean;
   checked: boolean;
+  /** Por que entrou na lista e quanto comprar (por exemplo "Pão caseiro: 1 × 1 kg"). */
+  listNote: string | null;
+}
+
+export interface Ingredient {
+  name: string;
+  /** null = a gosto. */
+  quantity: number | null;
+  unit: RecipeUnit | null;
+}
+
+export interface Recipe extends Stamped {
+  name: string;
+  /** "Rende 2 pães" */
+  servings: string | null;
+  ingredients: Ingredient[];
+  steps: string | null;
 }
 
 export interface StockEvent extends Stamped {
@@ -85,6 +103,14 @@ export interface Collections {
   markets: Market;
   products: Product;
   prices: Price;
+  recipes: Recipe;
 }
 export type CollectionName = keyof Collections;
-export const COLLECTIONS: readonly CollectionName[] = ['items', 'events', 'markets', 'products', 'prices'];
+export const COLLECTIONS: readonly CollectionName[] = [
+  'items',
+  'events',
+  'markets',
+  'products',
+  'prices',
+  'recipes',
+];

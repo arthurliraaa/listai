@@ -33,9 +33,10 @@ export function createStore({ storage, key }: { storage: KeyValue; key: string }
       const data = JSON.parse(raw) as Partial<State>;
       const base = empty();
       const out: State = { ...base, ...data, pending: { ...base.pending, ...data.pending } };
-      // Itens salvos antes de existir o alerta de validade passam a usar o padrão.
+      // Itens salvos por versões anteriores recebem o valor padrão dos campos novos.
       for (const item of Object.values(out.items)) {
         if (item.alertDays === undefined) item.alertDays = DEFAULT_ALERT_DAYS;
+        if (item.listNote === undefined) item.listNote = null;
       }
       return out;
     } catch {

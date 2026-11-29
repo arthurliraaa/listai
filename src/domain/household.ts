@@ -1,7 +1,8 @@
 // Leva para a casa compartilhada o que foi cadastrado só no aparelho, sem repetir o que a casa já tem.
+import { normalize } from './catalog';
 import { findByName } from './items';
 import { findMarket, findProduct } from './market';
-import type { Item, Market, Price, Product, StockEvent } from './types';
+import type { Item, Market, Price, Product, Recipe, StockEvent } from './types';
 
 export interface HouseData {
   items: Item[];
@@ -9,10 +10,17 @@ export interface HouseData {
   markets: Market[];
   products: Product[];
   prices: Price[];
+  recipes: Recipe[];
 }
 
 export function mergeIntoHouse(local: HouseData, house: HouseData, newId: () => string): HouseData {
-  const out: HouseData = { items: [], events: [], markets: [], products: [], prices: [] };
+  const out: HouseData = { items: [], events: [], markets: [], products: [], prices: [], recipes: [] };
+
+  // Receita com o mesmo nome de uma da casa não é repetida.
+  const named = new Set(house.recipes.filter((r) => !r.deletedAt).map((r) => normalize(r.name)));
+  for (const recipe of local.recipes) {
+    if (!recipe.deletedAt && !named.has(normalize(recipe.name))) out.recipes.push({ ...recipe, id: newId() });
+  }
 
   // Cada mapa leva o id do aparelho ao id correspondente na casa.
   const itemIds = new Map<string, string>();

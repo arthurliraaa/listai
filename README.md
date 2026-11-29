@@ -2,8 +2,10 @@
 
 Aplicativo de celular (PWA) para controlar a feira: o que há em casa, o que está acabando, o que comprar e o que usar antes de vencer.
 
-## O que já funciona (fases 1 e 2)
+## O que já funciona (fases 1 a 3)
 
+- **Receitas:** salvas para toda a casa, escrevendo os ingredientes como na receita ou colando a lista. Cada receita mostra o que há em casa, o que falta e quanto custa completar, em meia, uma, duas ou três receitas. O que falta vai para a lista, e "Fiz a receita" desconta da despensa.
+- **Medidas:** xícara, copo e colheres convertidos para ml e, nos ingredientes conhecidos, para um peso aproximado; embalagens comparadas pelo tamanho do produto já registrado.
 - **Modo mercado:** leitura do código de barras pela câmera, por foto ou digitado; itens sem código escolhidos pelo nome; preço por unidade ou por kg.
 - **Carrinho e previsão:** o total do carrinho mais a estimativa do que falta na lista, comparados com a última feira. Finalizar guarda os itens em casa com quantidade e validade.
 - **Preços e mercados:** anotar um preço dizendo o mercado e a data, histórico com gráfico, preço anterior na hora da compra e onde o quilo ou litro sai mais em conta.
@@ -13,7 +15,7 @@ Aplicativo de celular (PWA) para controlar a feira: o que há em casa, o que est
 - **Casa compartilhada:** conta por e-mail e senha, convite por link e sincronização entre os aparelhos (requer Supabase, veja [docs/supabase.md](docs/supabase.md)).
 - Funciona sem internet depois de publicado em HTTPS e tem tema claro e escuro.
 
-O nome de um produto novo é buscado no [Open Food Facts](https://world.openfoodfacts.org) (licença ODbL); só o código de barras é enviado, e muitos produtos podem não estar lá. Ainda não há receitas. As fases estão em [docs/projeto.md](docs/projeto.md).
+O nome de um produto novo é buscado no [Open Food Facts](https://world.openfoodfacts.org) (licença ODbL); só o código de barras é enviado, e muitos produtos podem não estar lá. As fases estão em [docs/projeto.md](docs/projeto.md).
 
 ## Tecnologias
 

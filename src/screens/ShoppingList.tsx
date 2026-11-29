@@ -67,12 +67,17 @@ export function ShoppingList() {
     const own = cart.filter((p) => p.itemId === item.id);
     const estimated = estimates.get(item.id);
     const market = own[0]?.marketId ?? estimated?.price.marketId;
-    const detail = [
-      formatQuantity(item.quantity, item.unit),
-      item.brand,
-      item.status === 'tem' ? 'adicionado à lista' : STATUS_NAMES[item.status].toLowerCase(),
-      market && nameOf(market),
-    ]
+    // Com a anotação de uma receita, o que interessa é quanto comprar, não o que sobrou em casa.
+    const detail = (
+      item.listNote
+        ? [item.brand, item.listNote, market && nameOf(market)]
+        : [
+            formatQuantity(item.quantity, item.unit),
+            item.brand,
+            item.status === 'tem' ? 'adicionado à lista' : STATUS_NAMES[item.status].toLowerCase(),
+            market && nameOf(market),
+          ]
+    )
       .filter(Boolean)
       .join(' · ');
     return (

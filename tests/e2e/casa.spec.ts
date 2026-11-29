@@ -1,7 +1,7 @@
 // Duas pessoas compartilhando a casa, com o Supabase simulado na rede.
 import { expect, test, type Browser, type Page } from '@playwright/test';
 import { createFakeSupabase } from './fake-supabase';
-import { openTab, sees, shot, watchErrors } from './helpers';
+import { openHouse, openTab, sees, shot, watchErrors } from './helpers';
 
 async function signUp(page: Page, email: string) {
   await page.getByRole('button', { name: 'Criar conta' }).first().click();
@@ -26,7 +26,7 @@ test('compartilhar a casa: conta, convite, sincronização e saída', async ({ b
   await ana.getByRole('textbox', { name: 'Adicionar à lista' }).fill('Café');
   await ana.getByRole('button', { name: 'Adicionar', exact: true }).click();
 
-  await openTab(ana, 'Casa');
+  await openHouse(ana);
   await ana.getByLabel('E-mail').fill('ana@teste.com');
   await ana.getByLabel('Senha').fill('errada');
   await ana.locator('form').getByRole('button', { name: 'Entrar' }).click();
@@ -101,6 +101,20 @@ test('compartilhar a casa: conta, convite, sincronização e saída', async ({ b
   await expect.poll(() => server.names()).toContain('Leite');
   anaErrors.length = 0; // falhas de rede acima são esperadas
 
+  // Uma receita salva por uma pessoa aparece para a outra, com os ingredientes.
+  await ana.goto('/receitas/nova');
+  await ana.getByLabel('Nome da receita').fill('Café coado');
+  await ana.getByLabel('Adicionar ingrediente').fill('3 colheres de sopa de café');
+  await ana.getByRole('button', { name: 'Salvar receita' }).click();
+  await expect.poll(() => server.rows('recipes').length).toBe(1);
+  await bia.goto('/receitas');
+  await expect(async () => {
+    await bia.evaluate(() => window.dispatchEvent(new Event('online')));
+    await expect(bia.getByTestId('recipe-card')).toContainText('Café coado', { timeout: 500 });
+  }).toPass();
+  await bia.getByTestId('recipe-card').click();
+  await sees(bia, '3 colheres de sopa (45 ml)');
+
   await bia.goto('/casa'); // o modo mercado não tem a barra inferior
   await bia.getByRole('button', { name: 'Sair da conta' }).click();
   await sees(bia, 'Entre para compartilhar');
@@ -109,7 +123,8 @@ test('compartilhar a casa: conta, convite, sincronização e saída', async ({ b
   await openTab(bia, 'Lista');
   await expect(bia.getByText('Café')).toHaveCount(0);
 
-  await openTab(ana, 'Casa');
+  await ana.goto('/'); // o detalhe da receita não tem a barra inferior
+  await openHouse(ana);
   await ana.getByRole('button', { name: 'Sair da casa' }).click();
   await ana.getByRole('button', { name: /Toque de novo/ }).click();
   await sees(ana, 'Criar a casa');

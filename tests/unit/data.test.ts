@@ -221,9 +221,9 @@ test('leva o que está no aparelho para a casa sem repetir', async () => {
       { newId },
     ),
   );
-  assert.deepEqual(session.localSummary(), { items: 2, prices: 1 });
+  assert.deepEqual(session.localSummary(), { items: 2, prices: 1, recipes: 0 });
   await session.createHousehold('Casa', 'Ana');
-  assert.deepEqual(await session.importLocal(), { items: 1, prices: 1 });
+  assert.deepEqual(await session.importLocal(), { items: 1, prices: 1, recipes: 0 });
   assert.deepEqual(
     session.store
       .all('items')
@@ -237,7 +237,7 @@ test('leva o que está no aparelho para a casa sem repetir', async () => {
   assert.equal(price?.marketId, 'm1');
   assert.equal(price?.itemId, 's1');
   assert.equal(price?.productId, session.store.all('products')[0]?.id);
-  assert.deepEqual(session.localSummary(), { items: 0, prices: 0 });
+  assert.deepEqual(session.localSummary(), { items: 0, prices: 0, recipes: 0 });
   await session.syncNow();
   assert.equal(server.data.prices.size, 1);
 });
@@ -291,8 +291,12 @@ test('item salvo antes do alerta de validade recebe o padrão', () => {
   const storage = memory();
   const old: Partial<Item> = item('1');
   delete old.alertDays;
+  delete old.listNote;
   storage.setItem('k', JSON.stringify({ items: { 1: old }, events: {}, pending: {} }));
-  assert.equal(createStore({ storage, key: 'k' }).get('items', '1')?.alertDays, 7);
+  const loaded = createStore({ storage, key: 'k' }).get('items', '1')!;
+  assert.equal(loaded.alertDays, 7);
+  // O item antigo continua podendo ser alterado.
+  assert.equal(updateItem(loaded, { status: 'falta' }).listNote, null);
 });
 
 test('identificadores válidos, com ou sem randomUUID', () => {

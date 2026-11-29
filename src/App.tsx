@@ -13,6 +13,9 @@ import { NoCode } from './screens/market/NoCode';
 import { Prices } from './screens/market/Prices';
 import { Scan } from './screens/market/Scan';
 import { Pantry } from './screens/Pantry';
+import { RecipeDetail } from './screens/recipes/RecipeDetail';
+import { EditRecipe, NewRecipe } from './screens/recipes/RecipeForm';
+import { Recipes } from './screens/recipes/Recipes';
 import { ShoppingList } from './screens/ShoppingList';
 import { SessionContext } from './ui/session';
 import { useToast } from './ui/toastContext';
@@ -69,6 +72,10 @@ export function App({ session }: { session: Session }) {
               <Route path="/anotar" element={<Annotate />} />
               <Route path="/precos" element={<Prices />} />
               <Route path="/mercados" element={<Markets />} />
+              <Route path="/receitas" element={<Recipes />} />
+              <Route path="/receitas/nova" element={<NewRecipe />} />
+              <Route path="/receitas/:id" element={<RecipeDetail />} />
+              <Route path="/receitas/:id/editar" element={<EditRecipe />} />
               <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
           </div>

@@ -18,7 +18,7 @@ Controlar a feira de uma casa pelo celular: o que há em casa, o que falta, quan
 |---|---|---|
 | 1 | Casa compartilhada, despensa, setores, lista, cadastro manual, validade e desperdício | Feita; falta ligar a um Supabase real |
 | 2 | Leitor de código de barras, modo mercado, mercados, preços, histórico e previsão da feira | Feita; falta testar em celulares no mercado |
-| 3 | Receitas salvas, conversões de medidas e envio do que falta para a lista | A fazer |
+| 3 | Receitas salvas, conversões de medidas e envio do que falta para a lista | Feita; falta testar com receitas da casa |
 | 4 | QR Code do cupom fiscal, foto da etiqueta e gráficos | A fazer |
 
 ## Regras da fase 1
@@ -40,6 +40,17 @@ Controlar a feira de uma casa pelo celular: o que há em casa, o que falta, quan
 - **Previsão:** carrinho mais a estimativa de cada item da lista sem preço de hoje (preço anterior vezes a quantidade levada na última feira, ou 1). Itens sem preço anterior ficam de fora e são avisados; a comparação com a última feira só aparece quando nenhum ficou de fora.
 - Códigos de 13 dígitos começados em 2 são de balança, valem só no mercado e não são cadastrados.
 - A câmera ao vivo exige HTTPS.
+
+## Regras da fase 3
+
+- O ingrediente é o item da despensa com o mesmo nome (singular e plural valem igual). "Leite" e "Leite condensado" são itens diferentes.
+- Situações: **Tem**; **Faltam X**; **Falta** (não está na despensa ou está marcado como falta); **Conferir** (vencido, acabando sem quantidade, ou medidas que não dá para comparar); **Não controla** (água e gelo).
+- Item com situação "Tem" e sem quantidade conta como suficiente.
+- Medidas: xícara 240 ml, copo 200 ml, colher de sopa 15 ml, colher de chá 5 ml. Peso a partir de volume usa uma tabela aproximada de ingredientes comuns (`src/domain/units.ts`).
+- A compra sugerida usa o tamanho da embalagem do último produto registrado. Sem tamanho ou preço que sirva de base, a linha fica sem valor; quantidades em "un" não recebem valor, porque o preço pode ser de uma cartela ou de um maço.
+- Enviar para a lista anota no item a receita e quanto comprar; anotações de receitas diferentes se somam no texto.
+- "Fiz a receita" desconta o que dá para medir e avisa o que precisa ser conferido; dá para desfazer.
+- A sugestão "Aproveite o que vence" usa os itens com alerta de validade ativo.
 
 ## Sincronização
 

@@ -120,7 +120,22 @@ select t.fails($q$ update products set barcode = 'abc', changed_at = now() $q$, 
 select t.fails($q$ update products set size_unit = null, changed_at = now() $q$, 'tamanho sem medida é recusado');
 select t.fails($q$ delete from prices $q$, 'não existe exclusão direta de preço');
 
+do $$ begin raise notice '## Receitas'; end $$;
+insert into recipes (id, household_id, name, ingredients, changed_at)
+  values ('50000000-0000-0000-0000-000000000001', t.get('casa')::uuid, 'Pão caseiro',
+          '[{"name":"Farinha de trigo","quantity":500,"unit":"g"}]', now() - interval '1 hour');
+select t.ok((select ingredients->0->>'name' = 'Farinha de trigo' from recipes), 'a receita é gravada com os ingredientes');
+update items set list_note = 'Pão caseiro: 1 × 1 kg', changed_at = now() where id = '10000000-0000-0000-0000-000000000001';
+select t.ok((select list_note is not null from items where id = '10000000-0000-0000-0000-000000000001'), 'a anotação da lista é gravada');
+select t.fails($q$ update recipes set ingredients = '{"a":1}', changed_at = now() $q$, 'ingredientes que não são lista são recusados');
+select t.fails($q$ update recipes set ingredients = (select jsonb_agg(n) from generate_series(1, 61) n), changed_at = now() $q$, 'ingredientes demais são recusados');
+select t.fails($q$ update recipes set name = ' ', changed_at = now() $q$, 'receita sem nome é recusada');
+select t.fails($q$ delete from recipes $q$, 'não existe exclusão direta de receita');
+
 select t.as('caio');
+select t.ok((select count(*) = 0 from recipes), 'quem é de fora não vê receitas');
+select t.fails($q$ insert into recipes (id, household_id, name, ingredients, changed_at)
+  values (gen_random_uuid(), t.get('casa')::uuid, 'Intrusa', '[]', now()) $q$, 'quem é de fora não adiciona receita');
 select t.ok((select count(*) = 0 from markets) and (select count(*) = 0 from products) and (select count(*) = 0 from prices),
   'quem é de fora não vê mercados, produtos nem preços');
 select t.fails($q$ insert into prices (id, household_id, item_name, market_id, cents, unit, quantity, kind, happened_on, changed_at)
