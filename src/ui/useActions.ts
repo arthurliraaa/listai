@@ -1,12 +1,15 @@
 // Ações das telas: aplicam as regras do domínio, salvam e oferecem "Desfazer".
 import { useContext, useMemo } from 'react';
 import { newId } from '../data/id';
+import type { Changes } from '../data/store';
 import { guess } from '../domain/catalog';
 import { isoDate } from '../domain/dates';
 import { createEvent, undoEvent } from '../domain/events';
-import { createItem, restore, type ItemInput } from '../domain/items';
-import type { Item, StockEvent } from '../domain/types';
+import { createItem, remove, restore, type ItemInput } from '../domain/items';
+import { finishShopping } from '../domain/shopping';
+import { COLLECTIONS, type Item, type Stamped, type StockEvent } from '../domain/types';
 import { SessionContext } from './session';
+import { plural } from './syncText';
 import { useToast } from './toastContext';
 
 export function useActions() {
@@ -25,7 +28,41 @@ export function useActions() {
       }
     }
 
+    /** Salva registros de qualquer tipo e mostra um aviso com "Desfazer". */
+    function apply(changes: Changes, message: string): boolean {
+      const before = COLLECTIONS.filter((c) => changes[c]?.length).map((c) => ({
+        c,
+        records: (changes[c] as Stamped[]).map((r) => ({
+          id: r.id,
+          old: session.store.get(c, r.id) as Stamped | null,
+        })),
+      }));
+      if (!attempt(() => session.store.save(changes))) return false;
+      toast(message, {
+        label: 'Desfazer',
+        run: () =>
+          attempt(() => {
+            // Volta o que existia e exclui o que foi criado agora.
+            const undo = before.map(({ c, records }) => [
+              c,
+              records.flatMap(({ id, old }) => {
+                const current = session.store.get(c, id) as Stamped | null;
+                if (!current) return [];
+                return [old ? restore(old, current) : remove(current)];
+              }),
+            ]);
+            session.store.save(Object.fromEntries(undo) as Changes);
+          }),
+      });
+      return true;
+    }
+
     return {
+      apply,
+
+      /** Salva sem aviso, quando o resultado já aparece na tela. */
+      record: (changes: Changes) => attempt(() => session.store.save(changes)),
+
       /** Cria com setor e lugar sugeridos pelo nome. */
       quickAdd(name: string, extra: Partial<ItemInput> = {}): Item | null {
         const hint = guess(name);
@@ -42,6 +79,18 @@ export function useActions() {
       },
 
       save: (items: Item[]) => attempt(() => session.store.save({ items })),
+
+      /** Leva para casa o que está no carrinho ou marcado na lista. */
+      finish(): boolean {
+        const changes = finishShopping(session.store.all('items'), session.store.all('prices'), {
+          purchaseId: newId(),
+          today: isoDate(),
+        });
+        const message = changes.items.length
+          ? `${plural(changes.items.length, 'item guardado', 'itens guardados')} em casa.`
+          : 'Compra finalizada.';
+        return apply(changes, message);
+      },
 
       /** Salva a mudança e mostra um aviso com "Desfazer". */
       change(updated: Item[], message: string, event?: StockEvent['kind']): boolean {

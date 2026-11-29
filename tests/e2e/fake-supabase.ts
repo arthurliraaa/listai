@@ -2,6 +2,7 @@
 // As regras de acesso do banco são testadas à parte, em supabase/tests.
 import { randomUUID } from 'node:crypto';
 import type { BrowserContext } from '@playwright/test';
+import { TABLES } from '../../src/domain/rows';
 
 const HOST = 'https://fake.supabase.co';
 
@@ -21,7 +22,9 @@ export function createFakeSupabase() {
   const users = new Map<string, { id: string; password: string }>();
   const houses = new Map<string, House>();
   const invites = new Map<string, string>();
-  const tables: Record<string, Map<string, Row>> = { items: new Map(), stock_events: new Map() };
+  const tables: Record<string, Map<string, Row>> = Object.fromEntries(
+    Object.values(TABLES).map((name) => [name, new Map<string, Row>()]),
+  );
 
   const encode = (value: object) => Buffer.from(JSON.stringify(value)).toString('base64url');
   function session(email: string) {
@@ -111,6 +114,7 @@ export function createFakeSupabase() {
 
   return {
     names: () => [...tables.items!.values()].map((r) => r.name),
+    rows: (table: string) => [...tables[table]!.values()],
     /** Liga um navegador ao servidor falso. offline() devolve true para simular queda de conexão. */
     async connect(context: BrowserContext, offline: () => boolean = () => false) {
       // Tempo real: a conexão abre e fica muda; os testes sincronizam por outros caminhos.

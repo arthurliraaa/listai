@@ -4,7 +4,9 @@ import { artFor } from '../domain/catalog';
 import { greeting, isoDate, longDate, monthName } from '../domain/dates';
 import { monthSummary } from '../domain/events';
 import { alive, counts, expiryAlerts, expiryInfo, findByName } from '../domain/items';
+import { formatMoney } from '../domain/money';
 import { Blob } from '../ui/Art';
+import { useForecast } from '../ui/ForecastCard';
 import { Screen } from '../ui/layout';
 import { EmptyState, Chip, LEVEL_TONE, Tag, itemPath } from '../ui/parts';
 import { useSession } from '../ui/session';
@@ -29,6 +31,7 @@ export function Home() {
   const waste = monthSummary(session.store.all('events'), today).wasted;
   const missing = SUGGESTIONS.filter((name) => !findByName(items, name));
   const notice = session.household ? SYNC_TEXT[session.syncStatus] : undefined;
+  const { total: amount } = useForecast();
 
   const quick = missing.length > 0 && alive(items).length < 6 && (
     <section className="flex flex-col gap-2.5">
@@ -123,12 +126,20 @@ export function Home() {
             className="bg-fill text-on-fill flex items-center justify-between gap-3 rounded-[32px] px-5.5 py-5"
           >
             <span className="flex flex-col">
-              <span className="text-[13px]">Próxima feira</span>
+              <span className="text-[13px]">{amount ? 'Próxima feira, previsão' : 'Próxima feira'}</span>
               <span className="font-display text-4xl leading-tight">
-                {total.onList ? plural(total.onList, 'item', 'itens') : 'Lista vazia'}
+                {amount
+                  ? formatMoney(amount)
+                  : total.onList
+                    ? plural(total.onList, 'item', 'itens')
+                    : 'Lista vazia'}
               </span>
               <span className="text-[13px]">
-                {total.onList ? 'na lista de compras' : 'nada para repor agora'}
+                {amount
+                  ? `${plural(total.onList, 'item', 'itens')} na lista`
+                  : total.onList
+                    ? 'na lista de compras'
+                    : 'nada para repor agora'}
               </span>
             </span>
             <span className="bg-on-fill text-fill flex size-13 shrink-0 items-center justify-center rounded-full">
@@ -146,6 +157,10 @@ export function Home() {
             <Link to="/despensa" className={row}>
               <strong>Na despensa</strong>
               <span className="text-muted">{plural(total.total, 'item', 'itens')}</span>
+            </Link>
+            <Link to="/precos" className={row}>
+              <strong>Preços e mercados</strong>
+              <span className="text-muted">ver histórico</span>
             </Link>
             <div className={row}>
               <strong>Desperdício em {monthName(today)}</strong>

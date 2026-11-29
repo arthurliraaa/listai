@@ -1,5 +1,5 @@
 // Quem está usando o app e qual conjunto de dados está aberto: o do aparelho ou o da casa compartilhada.
-import { findByName } from '../domain/items';
+import { mergeIntoHouse, type HouseData } from '../domain/household';
 import type { Household, Remote, User } from './remote';
 import { createStore, type KeyValue, type Store } from './store';
 import { createSync, type SyncStatus } from './sync';
@@ -153,35 +153,33 @@ export function createSession({ storage, remote, newId }: Options) {
       return server().createInvite(household.id);
     },
 
-    /** Quantos itens ficaram guardados só neste aparelho e podem ir para a casa. */
-    localItemCount() {
-      return createStore({ storage, key: LOCAL_KEY })
-        .all('items')
-        .filter((i) => !i.deletedAt).length;
+    /** O que ficou guardado só neste aparelho e pode ir para a casa. */
+    localSummary() {
+      const local = createStore({ storage, key: LOCAL_KEY });
+      return {
+        items: local.all('items').filter((i) => !i.deletedAt).length,
+        prices: local.all('prices').filter((p) => !p.deletedAt).length,
+      };
     },
-    /** Copia os itens do aparelho para a casa, sem repetir os que a casa já tem. */
+    /** Copia o que está no aparelho para a casa, sem repetir o que a casa já tem. */
     async importLocal() {
-      if (!sync) return 0;
+      if (!sync) return { items: 0, prices: 0 };
       const status = await sync.run();
       if (status === 'offline' || status === 'error')
         throw new Error('Sem conexão com o servidor. Tente de novo.');
       const local = createStore({ storage, key: LOCAL_KEY });
-      const house = store.all('items');
-      const ids = new Map<string, string>();
-      const items = local.all('items').flatMap((item) => {
-        if (item.deletedAt || findByName(house, item.name)) return [];
-        const id = newId();
-        ids.set(item.id, id);
-        return [{ ...item, id }];
+      const everything = (from: Store): HouseData => ({
+        items: from.all('items'),
+        events: from.all('events'),
+        markets: from.all('markets'),
+        products: from.all('products'),
+        prices: from.all('prices'),
       });
-      const events = local.all('events').flatMap((event) => {
-        const itemId = ids.get(event.itemId);
-        return itemId ? [{ ...event, id: newId(), itemId }] : [];
-      });
-      store.save({ items, events });
+      const added = mergeIntoHouse(everything(local), everything(store), newId);
+      store.save({ ...added });
       local.destroy();
-      await sync?.run(); // se a conexão cair agora, os itens ficam na fila
-      return items.length;
+      await sync?.run(); // se a conexão cair agora, tudo fica na fila
+      return { items: added.items.length, prices: added.prices.length };
     },
     discardLocal() {
       createStore({ storage, key: LOCAL_KEY }).destroy();

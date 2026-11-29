@@ -6,6 +6,12 @@ import { Home } from './screens/Home';
 import { House } from './screens/house/House';
 import { ItemDetail } from './screens/ItemDetail';
 import { EditItem, NewItem } from './screens/ItemForm';
+import { Annotate } from './screens/market/Annotate';
+import { Cart } from './screens/market/Cart';
+import { Markets } from './screens/market/Markets';
+import { NoCode } from './screens/market/NoCode';
+import { Prices } from './screens/market/Prices';
+import { Scan } from './screens/market/Scan';
 import { Pantry } from './screens/Pantry';
 import { ShoppingList } from './screens/ShoppingList';
 import { SessionContext } from './ui/session';
@@ -57,6 +63,12 @@ export function App({ session }: { session: Session }) {
               <Route path="/editar/:id" element={<EditItem />} />
               <Route path="/lista" element={<ShoppingList />} />
               <Route path="/casa" element={<House />} />
+              <Route path="/mercado" element={<Scan />} />
+              <Route path="/mercado/sem-codigo" element={<NoCode />} />
+              <Route path="/carrinho" element={<Cart />} />
+              <Route path="/anotar" element={<Annotate />} />
+              <Route path="/precos" element={<Prices />} />
+              <Route path="/mercados" element={<Markets />} />
               <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
           </div>

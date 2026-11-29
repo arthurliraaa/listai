@@ -1,7 +1,15 @@
 // Converte os registros do app (camelCase) nas linhas do banco (snake_case) e de volta.
 import type { CollectionName, Collections } from './types';
 
-export const TABLES: Record<CollectionName, string> = { items: 'items', events: 'stock_events' };
+export const TABLES: Record<CollectionName, string> = {
+  items: 'items',
+  events: 'stock_events',
+  markets: 'markets',
+  products: 'products',
+  prices: 'prices',
+};
+
+const STAMP = { changedAt: 'changed_at', deletedAt: 'deleted_at' } as const;
 
 // O tipo obriga a listar todos os campos: campo novo sem coluna não compila.
 const FIELDS: { [C in CollectionName]: Record<keyof Collections[C], string> } = {
@@ -18,8 +26,7 @@ const FIELDS: { [C in CollectionName]: Record<keyof Collections[C], string> } = 
     brand: 'brand',
     onList: 'on_list',
     checked: 'checked',
-    changedAt: 'changed_at',
-    deletedAt: 'deleted_at',
+    ...STAMP,
   },
   events: {
     id: 'id',
@@ -27,9 +34,42 @@ const FIELDS: { [C in CollectionName]: Record<keyof Collections[C], string> } = 
     itemName: 'item_name',
     kind: 'kind',
     happenedOn: 'happened_on',
-    changedAt: 'changed_at',
-    deletedAt: 'deleted_at',
+    ...STAMP,
   },
+  markets: { id: 'id', name: 'name', kind: 'kind', ...STAMP },
+  products: {
+    id: 'id',
+    barcode: 'barcode',
+    name: 'name',
+    itemName: 'item_name',
+    brand: 'brand',
+    sector: 'sector',
+    size: 'size',
+    sizeUnit: 'size_unit',
+    ...STAMP,
+  },
+  prices: {
+    id: 'id',
+    itemId: 'item_id',
+    itemName: 'item_name',
+    productId: 'product_id',
+    marketId: 'market_id',
+    cents: 'cents',
+    per: 'unit',
+    quantity: 'quantity',
+    kind: 'kind',
+    happenedOn: 'happened_on',
+    expiresOn: 'expires_on',
+    purchaseId: 'purchase_id',
+    ...STAMP,
+  },
+};
+
+// Colunas "numeric", que podem chegar como texto.
+const DECIMALS: Partial<Record<CollectionName, string[]>> = {
+  items: ['quantity'],
+  products: ['size'],
+  prices: ['quantity'],
 };
 
 export type Row = Record<string, unknown>;
@@ -51,6 +91,6 @@ export function fromRow<C extends CollectionName>(collection: C, row: Row): Coll
   // O banco devolve o horário em outro formato; padroniza para comparar.
   record.changedAt = new Date(record.changedAt as string).toISOString();
   if (record.deletedAt) record.deletedAt = new Date(record.deletedAt as string).toISOString();
-  if (collection === 'items' && record.quantity !== null) record.quantity = Number(record.quantity);
+  for (const key of DECIMALS[collection] ?? []) if (record[key] !== null) record[key] = Number(record[key]);
   return record as unknown as Collections[C];
 }

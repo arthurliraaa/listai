@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { normalize } from './catalog';
 import { daysBetween, isValidDate, shortDate } from './dates';
 import { LOCATION_IDS, SECTOR_IDS, STATUS_IDS, UNITS, type Status, type Unit } from './sectors';
-import type { Item } from './types';
+import type { Item, Stamped } from './types';
 
 export const NAME_MAX = 60;
 export const BRAND_MAX = 40;
@@ -146,13 +146,13 @@ export const alive = (items: Item[]) => items.filter((i) => !i.deletedAt);
 export const toggleOnList = (item: Item, onList: boolean, now?: number) =>
   updateItem(item, { onList, checked: false }, now);
 export const setChecked = (item: Item, checked: boolean, now?: number) => updateItem(item, { checked }, now);
-export const remove = (item: Item, now = Date.now()): Item => ({
-  ...item,
+export const remove = <T extends Stamped>(record: T, now = Date.now()): T => ({
+  ...record,
   deletedAt: new Date(now).toISOString(),
-  changedAt: stamp(item.changedAt, now),
+  changedAt: stamp(record.changedAt, now),
 });
 /** Desfazer: volta ao conteúdo antigo com um carimbo mais novo que o atual. */
-export const restore = (previous: Item, current: Item, now = Date.now()): Item => ({
+export const restore = <T extends Stamped>(previous: T, current: T, now = Date.now()): T => ({
   ...previous,
   changedAt: stamp(current.changedAt, now),
 });

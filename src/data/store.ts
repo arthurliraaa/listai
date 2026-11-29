@@ -1,7 +1,7 @@
 // Guarda os dados no aparelho (funciona sem internet) e lembra o que ainda falta enviar ao servidor.
 import { DEFAULT_ALERT_DAYS } from '../domain/items';
 import { acknowledge, merge, type ById, type Pending } from '../domain/sync';
-import { COLLECTIONS, type CollectionName, type Collections, type Item, type Stamped } from '../domain/types';
+import { COLLECTIONS, type CollectionName, type Collections, type Stamped } from '../domain/types';
 
 /** localStorage no app; um objeto em memória nos testes. */
 export interface KeyValue {
@@ -13,13 +13,12 @@ export interface KeyValue {
 export type Source = 'local' | 'remote' | 'sent';
 export type Changes = { [C in CollectionName]?: Collections[C][] };
 
-interface State {
-  items: ById<Item>;
-  events: ById<Collections['events']>;
+type State = { [C in CollectionName]: ById<Collections[C]> } & {
   pending: Record<CollectionName, Pending>;
-}
+};
 
-const empty = (): State => ({ items: {}, events: {}, pending: { items: {}, events: {} } });
+const blank = <T>() => Object.fromEntries(COLLECTIONS.map((c) => [c, {}])) as Record<CollectionName, T>;
+const empty = () => ({ ...blank(), pending: blank<Pending>() }) as State;
 
 export type Store = ReturnType<typeof createStore>;
 

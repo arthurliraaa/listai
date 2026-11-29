@@ -10,11 +10,14 @@ import {
   updateItem,
   consumeLabel,
 } from '../domain/items';
+import { pricesFor, reference } from '../domain/prices';
 import { LOCATION_NAMES, SECTOR_NAMES, STATUS_NAMES } from '../domain/sectors';
 import { AlertSelect } from '../ui/AlertSelect';
 import { Blob } from '../ui/Art';
 import { BackLink, Heading, Screen } from '../ui/layout';
+import { useMarkets } from '../ui/market';
 import { EmptyState, LEVEL_TONE, STATUS_OPTIONS, Segmented, itemSummary } from '../ui/parts';
+import { priceLabel, when } from '../ui/priceParts';
 import { useSession } from '../ui/session';
 import { styles, tones } from '../ui/styles';
 import { useActions } from '../ui/useActions';
@@ -32,6 +35,7 @@ export function ItemDetail() {
   const { id = '' } = useParams();
   const session = useSession();
   const { change } = useActions();
+  const { nameOf } = useMarkets();
   const item = session.store.get('items', id);
 
   if (!item || item.deletedAt) {
@@ -52,6 +56,7 @@ export function ItemDetail() {
   }
 
   const expiry = expiryInfo(item, isoDate());
+  const last = reference(pricesFor(session.store.all('prices'), item, session.store.all('items')));
   const edit = `/editar/${encodeURIComponent(item.id)}`;
 
   return (
@@ -125,7 +130,17 @@ export function ItemDetail() {
         <Fact label="Onde fica" value={LOCATION_NAMES[item.location]} />
         <Fact label="Setor no mercado" value={SECTOR_NAMES[item.sector]} />
         <Fact label="Marca preferida" value={item.brand ?? 'Qualquer uma'} />
+        {last && (
+          <>
+            <Fact label="Último preço" value={priceLabel(last)} />
+            <Fact label={last.kind === 'bought' ? 'Comprado em' : 'Visto em'} value={when(last, nameOf)} />
+          </>
+        )}
       </dl>
+
+      <Link to={`/precos?tipo=${encodeURIComponent(item.name)}`} className={styles.text}>
+        {last ? 'Ver histórico de preços' : 'Preços deste item'}
+      </Link>
 
       {item.status === 'falta' ? (
         <button

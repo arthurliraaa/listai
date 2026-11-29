@@ -17,7 +17,7 @@ Controlar a feira de uma casa pelo celular: o que há em casa, o que falta, quan
 | Fase | Entrega | Situação |
 |---|---|---|
 | 1 | Casa compartilhada, despensa, setores, lista, cadastro manual, validade e desperdício | Feita; falta ligar a um Supabase real |
-| 2 | Leitor de código de barras, modo mercado, mercados, preços, histórico e previsão da feira | A fazer |
+| 2 | Leitor de código de barras, modo mercado, mercados, preços, histórico e previsão da feira | Feita; falta testar em celulares no mercado |
 | 3 | Receitas salvas, conversões de medidas e envio do que falta para a lista | A fazer |
 | 4 | QR Code do cupom fiscal, foto da etiqueta e gráficos | A fazer |
 
@@ -30,12 +30,22 @@ Controlar a feira de uma casa pelo celular: o que há em casa, o que falta, quan
 - Alerta de validade é opcional, escolhido por item (padrão: 7 dias antes; pode ser desligado). "Use primeiro" e o número na barra mostram só itens com alerta ativo. Item vencido aparece marcado na despensa mesmo sem alerta.
 - Os alertas aparecem apenas dentro do app. Avisar com o app fechado exige notificações enviadas por um servidor (Web Push), ainda não feito.
 
+## Regras da fase 2
+
+- Um **produto** é uma marca e embalagem de um tipo (o item da lista). É reconhecido pelo código de barras ou, sem código, por tipo, marca e tamanho.
+- "Só anotar o preço" não mexe na despensa nem na lista. "Adicionar ao carrinho" cria o item se preciso e o marca na lista.
+- Tirar do carrinho ou desmarcar na lista mantém o preço no histórico como anotado.
+- Finalizar a compra guarda em casa o que está marcado ou no carrinho, com a quantidade e a validade informadas, e registra a feira.
+- **Preço anterior:** de preferência o mesmo produto, depois o mesmo mercado, depois a marca preferida, e por fim o mais recente.
+- **Previsão:** carrinho mais a estimativa de cada item da lista sem preço de hoje (preço anterior vezes a quantidade levada na última feira, ou 1). Itens sem preço anterior ficam de fora e são avisados; a comparação com a última feira só aparece quando nenhum ficou de fora.
+- Códigos de 13 dígitos começados em 2 são de balança, valem só no mercado e não são cadastrados.
+- A câmera ao vivo exige HTTPS.
+
 ## Sincronização
 
 O aparelho guarda tudo e mantém uma fila do que falta enviar. Em cada registro vale a mudança mais recente, pelo relógio de quem mudou (horários no futuro são corrigidos pelo servidor). Duas pessoas alterando o mesmo item ao mesmo tempo: a última mudança substitui a outra por inteiro. Exclusões são marcadas, não apagadas, para chegarem a todos.
 
 ## Para estudar nas próximas fases
 
-- Leitor no iPhone: o Safari não oferece o leitor nativo por padrão; usar ZXing.
-- Produtos: cadastro local e Open Food Facts.
+- Open Food Facts: a documentação pede identificação do app e limita consultas (15 por minuto por endereço, consultada em 28/11/2026). O navegador não permite definir essa identificação; cada produto é consultado só até ser cadastrado. Ver a cobertura de produtos brasileiros no uso real.
 - Paraíba: o Preço da Hora usa notas fiscais, mas não foi confirmado se está no ar nem se há acesso automático permitido. A leitura do QR Code da NFC-e precisa de teste com um cupom real e de um servidor.

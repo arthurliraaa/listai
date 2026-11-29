@@ -1,4 +1,4 @@
-import { ChevronLeft, Leaf, Package, Plus, ShoppingBasket, Users } from 'lucide-react';
+import { ChevronLeft, Leaf, Package, ScanBarcode, ShoppingBasket, Users } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Link, NavLink } from 'react-router';
 import { isoDate } from '../domain/dates';
@@ -55,7 +55,7 @@ export function BackLink({ to, label }: { to: string; label: string }) {
 const ITEMS = [
   { to: '/', label: 'Início', Icon: Leaf },
   { to: '/despensa', label: 'Despensa', Icon: Package },
-  { to: '/novo', label: 'Adicionar item', Icon: Plus },
+  { to: '/mercado', label: 'Escanear produto', Icon: ScanBarcode },
   { to: '/lista', label: 'Lista', Icon: ShoppingBasket },
   { to: '/casa', label: 'Casa', Icon: Users },
 ];
@@ -68,7 +68,7 @@ function Nav() {
       className="bg-surface shadow-soft mx-4 mt-1.5 mb-[calc(env(safe-area-inset-bottom,0px)+14px)] grid h-17.5 shrink-0 grid-cols-5 items-center rounded-full px-1.5"
     >
       {ITEMS.map(({ to, label, Icon }) =>
-        to === '/novo' ? (
+        to === '/mercado' ? (
           <Link
             key={to}
             to={to}

@@ -1,5 +1,5 @@
-import { mkdirSync } from 'node:fs';
-import { expect, type Page } from '@playwright/test';
+import { mkdirSync, readFileSync } from 'node:fs';
+import { expect, type BrowserContext, type Page } from '@playwright/test';
 
 const SHOTS = process.env.SHOTS;
 
@@ -19,13 +19,28 @@ export function watchErrors(page: Page) {
   return errors;
 }
 
+/** Entrega as páginas do app com a mesma política de segurança da publicação (vercel.json). */
+export async function withSecurityPolicy(context: BrowserContext, baseURL: string) {
+  const config = JSON.parse(readFileSync('vercel.json', 'utf8')) as {
+    headers: { headers: { key: string; value: string }[] }[];
+  };
+  const policy = config.headers[0]!.headers.find((h) => h.key === 'Content-Security-Policy')!.value;
+  await context.route(`${baseURL}/**`, async (route) => {
+    const response = await route.fetch();
+    await route.fulfill({ response, headers: { ...response.headers(), 'content-security-policy': policy } });
+  });
+}
+
 export const inDays = (days: number) => {
   const date = new Date(Date.now() + days * 86_400_000);
   return new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 10);
 };
 
 /** Navega pela barra inferior, sem recarregar a página. */
-export async function openTab(page: Page, name: 'Início' | 'Despensa' | 'Adicionar item' | 'Lista' | 'Casa') {
+export async function openTab(
+  page: Page,
+  name: 'Início' | 'Despensa' | 'Escanear produto' | 'Lista' | 'Casa',
+) {
   const nav = page.getByRole('navigation', { name: 'Principal' });
   await nav.getByRole('link', { name: new RegExp(`^${name}`) }).click();
 }

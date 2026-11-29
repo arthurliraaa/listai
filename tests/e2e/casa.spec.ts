@@ -41,7 +41,7 @@ test('compartilhar a casa: conta, convite, sincronização e saída', async ({ b
   await ana.getByRole('button', { name: 'Criar casa' }).click();
   await sees(ana, 'Levar o que estava neste aparelho?');
   await ana.getByRole('button', { name: 'Levar para a casa' }).click();
-  await sees(ana, '1 item enviado');
+  await sees(ana, 'Enviado para a casa: 1 item');
   await sees(ana, 'Tudo sincronizado');
   expect(server.names()).toContain('Café');
 
@@ -72,6 +72,21 @@ test('compartilhar a casa: conta, convite, sincronização e saída', async ({ b
     await expect(ana.getByText('1 de 1 no carrinho')).toBeVisible({ timeout: 500 });
   }).toPass();
 
+  // O preço que a Bia registra no mercado chega para a Ana, junto com o mercado.
+  await openTab(bia, 'Escanear produto');
+  await bia.getByLabel('Nome do mercado').fill('Mercado A');
+  await bia.getByRole('button', { name: 'Salvar mercado' }).click();
+  await bia.getByRole('link', { name: 'Item sem código' }).click();
+  await bia.getByTestId('type-option').filter({ hasText: 'Café' }).click();
+  await bia.getByLabel('Preço de cada (R$)').fill('18,90');
+  await bia.getByRole('button', { name: 'Adicionar ao carrinho · Mercado A' }).click();
+  await expect.poll(() => server.rows('prices').length).toBe(1);
+  expect(server.rows('markets')).toHaveLength(1);
+  await expect(async () => {
+    await ana.evaluate(() => window.dispatchEvent(new Event('online')));
+    await expect(ana.getByTestId('forecast-total')).toHaveText(/18,90/, { timeout: 500 });
+  }).toPass();
+
   anaOffline = true;
   await ana.getByRole('textbox', { name: 'Adicionar à lista' }).fill('Leite');
   await ana.getByRole('button', { name: 'Adicionar', exact: true }).click();
@@ -86,7 +101,7 @@ test('compartilhar a casa: conta, convite, sincronização e saída', async ({ b
   await expect.poll(() => server.names()).toContain('Leite');
   anaErrors.length = 0; // falhas de rede acima são esperadas
 
-  await openTab(bia, 'Casa');
+  await bia.goto('/casa'); // o modo mercado não tem a barra inferior
   await bia.getByRole('button', { name: 'Sair da conta' }).click();
   await sees(bia, 'Entre para compartilhar');
   const keys = await bia.evaluate(() => Object.keys(localStorage));

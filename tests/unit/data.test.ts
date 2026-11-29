@@ -8,7 +8,15 @@ import { createSync } from '../../src/data/sync';
 import { createSession } from '../../src/data/session';
 import { newId } from '../../src/data/id';
 import { RemoteError, type Household, type Remote, type User } from '../../src/data/remote';
-import type { CollectionName, Collections, Item, Stamped } from '../../src/domain/types';
+import { createMarket } from '../../src/domain/market';
+import { notePrice } from '../../src/domain/shopping';
+import {
+  COLLECTIONS,
+  type CollectionName,
+  type Collections,
+  type Item,
+  type Stamped,
+} from '../../src/domain/types';
 
 function memory() {
   const map = new Map<string, string>();
@@ -31,7 +39,10 @@ const offlineError = () => new RemoteError('sem rede', true);
 
 /** Servidor falso com a mesma regra do banco: versão antiga não sobrescreve. */
 function fakeServer() {
-  const data = { items: new Map<string, Stamped>(), events: new Map<string, Stamped>() };
+  const data = Object.fromEntries(COLLECTIONS.map((c) => [c, new Map<string, Stamped>()])) as Record<
+    CollectionName,
+    Map<string, Stamped>
+  >;
   const flags = { offline: false, refuse: new Set<string>() };
   const fail = () => {
     if (flags.offline) throw offlineError();
@@ -185,16 +196,34 @@ function fakeAccount(server: ReturnType<typeof fakeServer>) {
   return Object.assign(server, { state, remote });
 }
 
-test('leva os itens do aparelho para a casa sem repetir', async () => {
+test('leva o que está no aparelho para a casa sem repetir', async () => {
   const storage = memory();
   const server = fakeAccount(fakeServer());
   server.data.items.set('s1', item('s1', 'Arroz'));
+  server.data.markets.set('m1', createMarket({ name: 'Mercado A' }, { id: 'm1', now: Date.parse(at(0)) }));
   let n = 0;
-  const session = createSession({ storage, remote: server.remote, newId: () => 'novo' + ++n });
-  session.store.save({ items: [item('l1', 'arroz'), item('l2', 'Café')] });
-  assert.equal(session.localItemCount(), 2);
+  const newId = () => 'novo' + ++n;
+  const session = createSession({ storage, remote: server.remote, newId });
+  const market = createMarket({ name: 'mercado a' }, { id: 'local-m' });
+  session.store.save({ items: [item('l1', 'arroz'), item('l2', 'Café')], markets: [market] });
+  session.store.save(
+    notePrice(
+      {
+        itemName: 'arroz',
+        product: { brand: 'Tio', size: '1', sizeUnit: 'kg' },
+        marketId: 'local-m',
+        cents: 599,
+        per: 'un',
+        quantity: 1,
+        happenedOn: '2026-11-20',
+      },
+      { items: session.store.all('items'), products: [] },
+      { newId },
+    ),
+  );
+  assert.deepEqual(session.localSummary(), { items: 2, prices: 1 });
   await session.createHousehold('Casa', 'Ana');
-  assert.equal(await session.importLocal(), 1);
+  assert.deepEqual(await session.importLocal(), { items: 1, prices: 1 });
   assert.deepEqual(
     session.store
       .all('items')
@@ -202,9 +231,28 @@ test('leva os itens do aparelho para a casa sem repetir', async () => {
       .sort(),
     ['Arroz', 'Café'],
   );
-  assert.equal(session.localItemCount(), 0);
+  // O mercado e o item repetidos são aproveitados: o preço aponta para os que a casa já tinha.
+  assert.equal(session.store.all('markets').length, 1);
+  const [price] = session.store.all('prices');
+  assert.equal(price?.marketId, 'm1');
+  assert.equal(price?.itemId, 's1');
+  assert.equal(price?.productId, session.store.all('products')[0]?.id);
+  assert.deepEqual(session.localSummary(), { items: 0, prices: 0 });
   await session.syncNow();
-  assert.ok(server.data.items.has('novo1'));
+  assert.equal(server.data.prices.size, 1);
+});
+
+test('dados salvos antes dos preços continuam abrindo e sincronizando', () => {
+  const storage = memory();
+  storage.setItem(
+    'k',
+    JSON.stringify({ items: { 1: item('1') }, events: {}, pending: { items: { 1: true }, events: {} } }),
+  );
+  const store = createStore({ storage, key: 'k' });
+  assert.deepEqual(store.all('prices'), []);
+  assert.equal(store.pendingCount(), 1);
+  store.save({ markets: [createMarket({ name: 'Feira livre' }, { id: 'm' })] });
+  assert.equal(store.pendingCount(), 2);
 });
 
 test('sem internet abre a casa salva; sair da conta apaga os dados dela do aparelho', async () => {

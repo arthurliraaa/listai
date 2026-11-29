@@ -25,15 +25,20 @@ export default defineConfig({
         ],
       },
       // Guarda o app inteiro para abrir sem internet. Os dados do Supabase não entram no cache.
-      workbox: { globPatterns: ['**/*.{js,css,html,woff2,png,svg}'] },
+      // O .wasm é o motor do leitor de código de barras, necessário no iPhone sem internet.
+      workbox: { globPatterns: ['**/*.{js,css,html,woff2,png,svg,wasm}'] },
     }),
   ],
   build: {
+    // Fontes viram arquivos: embutidas como "data:", a política de segurança (vercel.json) as bloqueia.
+    assetsInlineLimit: (file) => (file.endsWith('.woff2') ? false : undefined),
     rolldownOptions: {
       output: {
         codeSplitting: {
           groups: [
             { name: 'supabase', test: /node_modules[\\/]@supabase/ },
+            // Carregado só quando o leitor é aberto.
+            { name: 'leitor', test: /node_modules[\\/](barcode-detector|zxing-wasm)[\\/](?!.*\.wasm)/ },
             { name: 'vendor', test: /node_modules/ },
           ],
         },

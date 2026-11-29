@@ -24,7 +24,8 @@ test('cadastro: atalho, sugestão, validações e texto seguro', async ({ page }
   await page.getByRole('button', { name: 'Arroz', exact: true }).click();
   await sees(page, 'Arroz está na despensa');
 
-  await page.getByRole('link', { name: 'Adicionar item' }).click();
+  await openTab(page, 'Despensa');
+  await page.getByRole('link', { name: 'Adicionar alimento' }).click();
   await page.getByLabel('Nome').fill('Molho de tomate');
   await expect(page.getByLabel('Setor no mercado')).toHaveValue('molhos');
   await expect(page.getByLabel('Alerta de validade (opcional)')).toHaveCount(0);
@@ -181,7 +182,17 @@ test('tema, tela estreita e uso sem internet', async ({ page, context }) => {
   await openTab(page, 'Despensa');
   const href = await page.getByRole('link', { name: /Supercali/ }).getAttribute('href');
   const id = href!.split('/').pop();
-  for (const path of ['/', '/despensa', '/lista', '/casa', '/novo', `/item/${id}`, `/editar/${id}`]) {
+  const market = ['/mercado', '/mercado/sem-codigo', '/carrinho', '/anotar', '/precos', '/mercados'];
+  for (const path of [
+    '/',
+    '/despensa',
+    '/lista',
+    '/casa',
+    '/novo',
+    `/item/${id}`,
+    `/editar/${id}`,
+    ...market,
+  ]) {
     await page.goto(path);
     await page.locator('main').waitFor();
     const wide = await page.evaluate(() =>

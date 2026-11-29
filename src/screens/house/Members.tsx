@@ -12,13 +12,17 @@ function ImportLocal() {
   const toast = useToast();
   const { busy, error, run } = useTask();
   const [confirming, setConfirming] = useState(false);
-  const count = session.localItemCount();
-  if (!count) return null;
+  const local = session.localSummary();
+  if (!local.items && !local.prices) return null;
+  const describe = ({ items, prices }: typeof local) =>
+    [items && plural(items, 'item', 'itens'), prices && plural(prices, 'preço', 'preços')]
+      .filter(Boolean)
+      .join(' e ') || 'nada novo';
   return (
     <div className={`${styles.card} flex flex-col gap-2.5`}>
       <h2>Levar o que estava neste aparelho?</h2>
       <p className="text-muted">
-        {plural(count, 'item está', 'itens estão')} só neste aparelho. Os que a casa já tiver não são
+        Só neste aparelho: {describe(local)}. Itens, mercados e produtos que a casa já tiver não são
         repetidos.
       </p>
       <button
@@ -30,8 +34,8 @@ function ImportLocal() {
             const added = await session.importLocal();
             toast(
               session.unsent()
-                ? `${plural(added, 'item copiado', 'itens copiados')}. O envio termina quando houver conexão.`
-                : `${plural(added, 'item enviado', 'itens enviados')} para a casa.`,
+                ? `Copiado: ${describe(added)}. O envio termina quando houver conexão.`
+                : `Enviado para a casa: ${describe(added)}.`,
             );
           })
         }

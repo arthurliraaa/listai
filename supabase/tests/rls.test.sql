@@ -103,7 +103,30 @@ update items set alert_days = null, changed_at = now() where id = '10000000-0000
 select t.ok((select alert_days is null from items where id = '10000000-0000-0000-0000-000000000001'), 'o alerta pode ser desligado');
 select t.fails($q$ update items set alert_days = 999, changed_at = now() $q$, 'alerta fora do limite é recusado');
 
+do $$ begin raise notice '## Mercados, produtos e preços'; end $$;
+insert into markets (id, household_id, name, kind, changed_at)
+  values ('20000000-0000-0000-0000-000000000001', t.get('casa')::uuid, 'Mercado A', 'loja', now() - interval '1 hour');
+insert into products (id, household_id, barcode, name, item_name, sector, size, size_unit, changed_at)
+  values ('30000000-0000-0000-0000-000000000001', t.get('casa')::uuid, '7891000100103', 'Leite condensado', 'Leite condensado', 'mercearia', 395, 'g', now());
+insert into prices (id, household_id, item_name, product_id, market_id, cents, unit, quantity, kind, happened_on, changed_at)
+  values ('40000000-0000-0000-0000-000000000001', t.get('casa')::uuid, 'Leite condensado', '30000000-0000-0000-0000-000000000001',
+          '20000000-0000-0000-0000-000000000001', 799, 'un', 2, 'cart', current_date, now() - interval '1 hour');
+select t.ok((select count(*) = 1 from prices where updated_by = auth.uid()), 'mercado, produto e preço são gravados');
+update prices set kind = 'bought', changed_at = now() where id = '40000000-0000-0000-0000-000000000001';
+select t.ok(t.affected($q$ update prices set cents = 1, changed_at = now() - interval '2 hours' $q$) = 0, 'preço antigo que chega atrasado é ignorado');
+select t.fails($q$ update prices set cents = 0, changed_at = now() $q$, 'preço zero é recusado');
+select t.fails($q$ update prices set unit = 'saco', changed_at = now() $q$, 'medida inválida é recusada');
+select t.fails($q$ update products set barcode = 'abc', changed_at = now() $q$, 'código de barras inválido é recusado');
+select t.fails($q$ update products set size_unit = null, changed_at = now() $q$, 'tamanho sem medida é recusado');
+select t.fails($q$ delete from prices $q$, 'não existe exclusão direta de preço');
+
 select t.as('caio');
+select t.ok((select count(*) = 0 from markets) and (select count(*) = 0 from products) and (select count(*) = 0 from prices),
+  'quem é de fora não vê mercados, produtos nem preços');
+select t.fails($q$ insert into prices (id, household_id, item_name, market_id, cents, unit, quantity, kind, happened_on, changed_at)
+  values (gen_random_uuid(), t.get('casa')::uuid, 'Intruso', gen_random_uuid(), 100, 'un', 1, 'seen', current_date, now()) $q$,
+  'quem é de fora não adiciona preço');
+select t.ok(t.affected($q$ update markets set name = 'Invadido', changed_at = now() $q$) = 0, 'quem é de fora não altera mercado');
 select t.ok((select count(*) = 0 from stock_events), 'quem é de fora não vê os registros');
 
 do $$ begin raise notice '## Saída da casa'; end $$;
@@ -116,11 +139,14 @@ select public.leave_household(t.get('casa')::uuid);
 reset role;
 select t.ok((select count(*) = 0 from households where id = t.get('casa')::uuid), 'casa sem ninguém é apagada');
 select t.ok((select count(*) = 0 from items where household_id = t.get('casa')::uuid), 'e os dados vão junto');
+select t.ok((select count(*) = 0 from prices where household_id = t.get('casa')::uuid)
+  and (select count(*) = 0 from markets where household_id = t.get('casa')::uuid), 'inclusive preços e mercados');
 
 do $$ begin raise notice '## Visitante sem login'; end $$;
 set role anon;
 select t.as('ninguem');
 select t.fails($q$ select * from public.items $q$, 'visitante não lê itens');
+select t.fails($q$ select * from public.prices $q$, 'visitante não lê preços');
 select t.fails($q$ select public.my_households() $q$, 'visitante não chama as funções');
 select t.fails($q$ select public.create_household('x', 'y') $q$, 'visitante não cria casa');
 reset role;

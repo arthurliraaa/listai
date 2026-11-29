@@ -6,6 +6,9 @@ Sem estes passos o app funciona apenas no aparelho.
 2. Abra **SQL Editor** e execute, uma única vez cada e nesta ordem, o conteúdo de:
    1. [`supabase/migrations/20261128000000_inicial.sql`](../supabase/migrations/20261128000000_inicial.sql)
    2. [`supabase/migrations/20261128010000_alerta_validade.sql`](../supabase/migrations/20261128010000_alerta_validade.sql)
+   3. [`supabase/migrations/20261128020000_precos.sql`](../supabase/migrations/20261128020000_precos.sql)
+
+   Em um projeto que já tinha as duas primeiras, rode só a terceira, **antes** de usar a versão nova do app. Sem ela, mercados e preços não sincronizam.
 3. Em **Authentication → URL Configuration**, informe em *Site URL* o endereço do app (para testar no computador, `http://localhost:5600`) e inclua `http://localhost:5600/casa` em *Redirect URLs*.
 4. Em **Authentication → Sign In / Providers → Email**:
    - defina a senha mínima de 8 caracteres;

@@ -6,7 +6,7 @@ PWA de despensa e feira. TypeScript estrito, React 19, React Router, Tailwind CS
 | Camada | Pasta | Regra |
 |---|---|---|
 | Domínio | `src/domain/` | Regras puras. Sem React, DOM nem armazenamento. |
-| Dados | `src/data/`, `supabase/` | `store.ts` (aparelho), `sync.ts`, `remote.ts` (único que fala com o Supabase), `session.ts`. |
+| Dados | `src/data/`, `supabase/` | `store.ts` (aparelho), `sync.ts`, `remote.ts` (único que fala com o Supabase), `lookup.ts` (único que fala com o Open Food Facts), `session.ts`. |
 | Interface | `src/screens/`, `src/ui/` | Componentes. Chamam o domínio; não repetem regras. Leem os dados por `useSession()`. |
 
 ## Regras
@@ -15,4 +15,8 @@ PWA de despensa e feira. TypeScript estrito, React 19, React Router, Tailwind CS
 - Campo novo: `domain/types.ts`, `domain/rows.ts`, migração nova em `supabase/migrations/`, teste em `supabase/tests/` e valor padrão para dados já salvos em `data/store.ts`.
 - Migrações: o agente escreve, quem executa em um projeto real é a pessoa usuária. Não editar migração já aplicada.
 - Cores vêm dos tokens de `src/index.css` (valem nos dois temas).
+- Dinheiro é inteiro em centavos (`domain/money.ts`).
+- Carrinho e feiras são registros de preço (`kind`: `seen`, `cart`, `bought`); as mudanças passam por `domain/shopping.ts`.
+- `zxing-wasm` fica com a versão exata pedida por `barcode-detector` (há teste). O motor `.wasm` é servido pelo app.
+- Novo endereço externo: liberar na política de segurança de `vercel.json` (os testes E2E do leitor a aplicam).
 - Antes de concluir: `npm run check`; se mexeu na interface, `npm run test:e2e`; se mexeu no banco, `npm run test:db`.

@@ -29,9 +29,62 @@ export interface StockEvent extends Stamped {
   happenedOn: string;
 }
 
+export const MARKET_KINDS = ['loja', 'online'] as const;
+export type MarketKind = (typeof MARKET_KINDS)[number];
+
+export interface Market extends Stamped {
+  name: string;
+  kind: MarketKind;
+}
+
+export const SIZE_UNITS = ['g', 'kg', 'ml', 'L'] as const;
+export type SizeUnit = (typeof SIZE_UNITS)[number];
+
+/** Um produto específico (marca e embalagem) de um tipo de item. */
+export interface Product extends Stamped {
+  barcode: string | null;
+  name: string;
+  /** Tipo a que pertence, como aparece na lista ("Molho de tomate"). */
+  itemName: string;
+  brand: string | null;
+  sector: SectorId;
+  /** Conteúdo da embalagem, para comparar pelo preço do quilo ou do litro. */
+  size: number | null;
+  sizeUnit: SizeUnit | null;
+}
+
+export const PRICE_UNITS = ['un', 'kg'] as const;
+export type PriceUnit = (typeof PRICE_UNITS)[number];
+
+/** seen: só anotado; cart: no carrinho; bought: comprado. */
+export const PRICE_KINDS = ['seen', 'cart', 'bought'] as const;
+export type PriceKind = (typeof PRICE_KINDS)[number];
+
+export interface Price extends Stamped {
+  /** Item da despensa, quando existe. O nome fica guardado para o histórico sobreviver à exclusão. */
+  itemId: string | null;
+  itemName: string;
+  productId: string | null;
+  marketId: string;
+  /** Preço de uma unidade ou de um quilo, em centavos. */
+  cents: number;
+  per: PriceUnit;
+  /** Quantas unidades ou quantos quilos. */
+  quantity: number;
+  kind: PriceKind;
+  happenedOn: string;
+  /** Validade informada na hora da compra; vai para o item ao finalizar. */
+  expiresOn: string | null;
+  /** Une os preços de uma mesma feira. */
+  purchaseId: string | null;
+}
+
 export interface Collections {
   items: Item;
   events: StockEvent;
+  markets: Market;
+  products: Product;
+  prices: Price;
 }
 export type CollectionName = keyof Collections;
-export const COLLECTIONS: readonly CollectionName[] = ['items', 'events'];
+export const COLLECTIONS: readonly CollectionName[] = ['items', 'events', 'markets', 'products', 'prices'];

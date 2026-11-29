@@ -2,15 +2,18 @@
 
 Aplicativo de celular (PWA) para controlar a feira: o que há em casa, o que está acabando, o que comprar e o que usar antes de vencer.
 
-## O que já funciona (fase 1)
+## O que já funciona (fases 1 e 2)
 
+- **Modo mercado:** leitura do código de barras pela câmera, por foto ou digitado; itens sem código escolhidos pelo nome; preço por unidade ou por kg.
+- **Carrinho e previsão:** o total do carrinho mais a estimativa do que falta na lista, comparados com a última feira. Finalizar guarda os itens em casa com quantidade e validade.
+- **Preços e mercados:** anotar um preço dizendo o mercado e a data, histórico com gráfico, preço anterior na hora da compra e onde o quilo ou litro sai mais em conta.
 - **Despensa:** cadastro manual, situação (Tem, Acabando, Falta), local, quantidade, validade e marca preferida. O setor e o local são sugeridos pelo nome.
 - **Alerta de validade (opcional):** cada item com validade escolhe quando avisar (no dia, 1, 3, 7, 15 ou 30 dias antes) ou não avisar. Os alertas aparecem no Início e como um número na barra. O aviso só aparece com o app aberto.
 - **Lista de compras:** montada com o que está acabando ou faltando, agrupada por setor do mercado.
 - **Casa compartilhada:** conta por e-mail e senha, convite por link e sincronização entre os aparelhos (requer Supabase, veja [docs/supabase.md](docs/supabase.md)).
 - Funciona sem internet depois de publicado em HTTPS e tem tema claro e escuro.
 
-Ainda não há leitor de código de barras, preços nem receitas. As fases estão em [docs/projeto.md](docs/projeto.md).
+O nome de um produto novo é buscado no [Open Food Facts](https://world.openfoodfacts.org) (licença ODbL); só o código de barras é enviado, e muitos produtos podem não estar lá. Ainda não há receitas. As fases estão em [docs/projeto.md](docs/projeto.md).
 
 ## Tecnologias
 
@@ -23,6 +26,7 @@ Ainda não há leitor de código de barras, preços nem receitas. As fases estã
 | Instalação e uso sem internet | vite-plugin-pwa (Workbox) |
 | Banco, login e tempo real | Supabase (PostgreSQL) |
 | Validação | Zod |
+| Leitor de código de barras | barcode-detector (motor ZXing) e o leitor nativo do navegador |
 | Ícones | Lucide |
 | Testes | Vitest e Playwright |
 | Qualidade do código | ESLint e Prettier |
@@ -38,7 +42,7 @@ npm run dev
 
 Abra <http://localhost:5600>. Sem Supabase configurado, os dados ficam só no navegador.
 
-Para ver no celular, conecte-o à mesma rede Wi-Fi e abra o endereço "Network" que o comando mostra. Sem HTTPS o app funciona, mas não pode ser instalado nem abrir sem internet.
+Para ver no celular, conecte-o à mesma rede Wi-Fi e abra o endereço "Network" que o comando mostra. Sem HTTPS o app funciona, mas não pode ser instalado nem abrir sem internet, e a câmera ao vivo fica bloqueada (use "Tirar foto do código" ou digite).
 
 ## Publicar
 
@@ -57,7 +61,7 @@ Para ver no celular, conecte-o à mesma rede Wi-Fi e abra o endereço "Network" 
 | Pasta | Conteúdo |
 |---|---|
 | `src/domain/` | Regras puras, sem tela nem armazenamento |
-| `src/data/` | Armazenamento no aparelho, sincronização e Supabase |
+| `src/data/` | Armazenamento no aparelho, sincronização, Supabase e busca de produtos |
 | `src/screens/`, `src/ui/` | Telas e componentes |
 | `supabase/` | Migrações do banco e testes |
 | `tests/` | Testes unitários e no navegador |
