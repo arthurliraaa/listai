@@ -19,6 +19,7 @@ Controlar a feira de uma casa pelo celular: o que há em casa, o que falta, quan
 | 1 | Casa compartilhada, despensa, setores, lista, cadastro manual, validade e desperdício | Feita; falta ligar a um Supabase real |
 | 2 | Leitor de código de barras, modo mercado, mercados, preços, histórico e previsão da feira | Feita; falta testar em celulares no mercado |
 | 3 | Receitas salvas, conversões de medidas e envio do que falta para a lista | Feita; falta testar com receitas da casa |
+| Feira planejada | Várias feiras ao mesmo tempo, com receitas e itens avulsos, previsão e limite | Planejada e decisões confirmadas em 26/12/2026; telas desenhadas no Figma, faltam E e F |
 | 4 | QR Code do cupom fiscal, foto da etiqueta e gráficos | A fazer |
 
 ## Regras da fase 1
@@ -51,6 +52,95 @@ Controlar a feira de uma casa pelo celular: o que há em casa, o que falta, quan
 - Enviar para a lista anota no item a receita e quanto comprar; anotações de receitas diferentes se somam no texto.
 - "Fiz a receita" desconta o que dá para medir e avisa o que precisa ser conferido; dá para desfazer.
 - A sugestão "Aproveite o que vence" usa os itens com alerta de validade ativo.
+
+## Feira planejada (planejamento, nada construído ainda)
+
+### Regras decididas
+- Várias feiras abertas ao mesmo tempo (do dia, da semana ou do mês).
+- Em cada uma entram e saem receitas e itens avulsos.
+- Ingrediente repetido soma em uma linha, descontando o que há em casa.
+- Remover uma receita tira só o que ela pedia; o que foi adicionado à mão fica.
+- Cada feira mostra a previsão pelos preços anteriores, avisa os itens sem preço e aceita um limite opcional.
+
+### Propostas (confirmadas em 26/12/2026)
+1. Passar do limite só avisa.
+2. O estoque não é descontado duas vezes: a feira mais próxima fica com o que há em casa; as seguintes enxergam só o que sobra.
+3. Finalizar uma feira recalcula as outras (acontece sozinho, ver "Ideia central").
+4. A lista atual continua como a feira do dia a dia, ao lado das planejadas.
+
+### Decisões extras (confirmadas em 26/12/2026)
+- **Item avulso:** entra como uma necessidade comum (soma com as receitas e desconta o estoque). Avulso sem quantidade significa "comprar uma unidade", sem descontar.
+- **Uma receita aparece uma vez por feira**, com a quantidade escolhida (meia, 1, dobro, triplo). Para duplicar, muda-se a quantidade.
+- **Só uma data**, a prevista para a compra. "Dia, semana ou mês" fica no nome. A data também define quem fica com o estoque primeiro.
+- **Ao concluir** a feira, guarda-se a previsão e a compra feita, para comparar depois. Isso não dá para reconstruir mais tarde.
+- **Onde fica na tela:** dentro de Lista, com a escolha "Dia a dia | Planejadas". A barra inferior não muda.
+
+### Ideia central
+A feira planejada **não guarda ingredientes nem a lista de compras**. Guarda só "quais receitas (e quanto)" e "quais itens avulsos". O que falta comprar é **calculado na hora** a partir disso, da despensa e dos preços. Por isso:
+- remover uma receita tira só a parte dela, sem conta especial;
+- mudar uma receita ou comprar algo atualiza todas as feiras sozinho;
+- duas pessoas mexendo ao mesmo tempo não se atrapalham (cada receita ou avulso é um registro próprio).
+
+### O que se reaproveita
+- **Receitas:** `checkRecipe` já soma ingredientes repetidos, converte medidas, desconta o estoque e sugere a compra por embalagem. Uma feira vira uma "receita virtual" (todos os ingredientes das receitas na quantidade escolhida, mais os avulsos) e passa pela mesma conferência. `parseIngredient` lê o avulso digitado ("500 g de farinha"). `cookRecipe` mostra como descontar estoque no papel, e serve para a regra 2.
+- **Previsão:** o preço por linha e o total com itens sem preço (`summary`) já existem. O cartão da previsão e o aviso de "itens sem preço" são reaproveitados na tela.
+- **Lista, carrinho e finalização:** `finishShopping` não muda. Enviar a feira para a lista reaproveita `addMissingToList` (a anotação da lista já aceita várias origens).
+- **Sincronização:** as coleções, o desfazer (`actions.apply`) e os dados já salvos antes (as coleções novas começam vazias) funcionam como estão.
+- **Novo:** `domain/plans.ts` (junção das fontes, reserva de estoque por data, limite) e as telas.
+
+### O que muda no banco (migração nova, nada nas tabelas existentes)
+- `plans`: nome, data prevista (opcional), limite em centavos (opcional), situação (aberta ou concluída), concluída em, `purchase_id` e previsão em centavos guardadas ao concluir.
+- `plan_entries`: um registro por receita ou avulso. Colunas: feira, tipo (`recipe` ou `item`), receita e quantidade (para receita), nome, quantidade e medida (para avulso). Regra no banco: receita exige receita e quantidade maior que zero; avulso exige nome.
+- Mesmo padrão das outras: casa dona do registro, exclusão marcada, acesso só para quem é da casa, aviso em tempo real.
+- Ao levar dados do aparelho para a casa, as entradas precisam apontar para o **novo** código da receita (hoje a receita ganha código novo sem guardar a ligação; isso será corrigido).
+
+### Casos difíceis
+1. **Estoque entre feiras:** a ordem é pela data (sem data, por último). Mudar uma data muda quanto sobra para as outras; a tela diz "considera o que a feira X já usa".
+2. **Item "Tem" sem quantidade** conta como suficiente e não reserva nada.
+3. **Receita editada ou excluída:** a feira acompanha a edição; receita excluída aparece como "receita excluída" e não pede nada, com botão para remover.
+4. **A mesma receita adicionada por duas pessoas ao mesmo tempo** gera duas entradas, que somam (a tela as junta e avisa).
+5. **Medidas que não se somam** (gramas e unidades do mesmo ingrediente) ficam em linhas separadas, como já ocorre nas receitas.
+6. **Itens sem preço ou sem tamanho de embalagem:** ficam de fora da soma; o total é um mínimo, e o limite avisa "pode passar".
+7. **Comprar uma feira:** o botão envia o que falta para a lista, com a anotação da feira. A compra e o carrinho continuam os de hoje. Duas feiras enviadas somam na mesma linha da lista.
+8. **Concluir:** depois de finalizar a compra, "Concluir feira" guarda previsão e compra e tira a feira do cálculo de estoque. Concluir com itens ainda faltando pede confirmação. O total real é o da compra inteira (pode incluir itens de fora da feira).
+9. **Lista que ficou desatualizada** se a feira mudar depois de enviada: a tela avisa e oferece "atualizar a lista".
+10. **Feira com data vencida e não concluída:** aparece como atrasada; nada acontece sozinho.
+
+### Casos de uso (UC) e onde aparecem no desenho
+Desenho no Figma: <https://www.figma.com/design/F40NPPDTwbKMXxJaSNAp9N>. Cada tela tem ao lado a lista dos UC que ela cobre, em tema claro e escuro.
+
+| UC | Caso de uso | Telas |
+|---|---|---|
+| UC1 | Criar feira (nome, data prevista, limite opcional) | A, G |
+| UC2 | Comparar feiras abertas e suas previsões | A |
+| UC3 | Adicionar receita, com quantidade (meia, 1, dobro, triplo) | B, D |
+| UC4 | Adicionar item avulso, escrito como numa receita | B, D2 |
+| UC5 | Ver o que falta: soma, desconto do estoque e compra por embalagem | B, D2 |
+| UC6 | Remover receita sem tirar os avulsos | B, C |
+| UC7 | Acompanhar previsão e limite (passar do limite só avisa) | B, C, G |
+| UC8 | Itens sem preço ficam de fora e o total vira mínimo | B, C |
+| UC9 | Estoque dividido por data entre as feiras | A, B |
+| UC10 | Comprar esta feira (enviar para a lista Dia a dia) | B, E |
+| UC11 | Lista desatualizada: atualizar depois de a feira mudar | E |
+| UC12 | Concluir feira (guarda previsão e compra; as outras recalculam) | B, F |
+| UC13 | Casos de borda: feira atrasada e receita excluída | A, C |
+
+Estado do desenho (26/12/2026): feitas A (lista de feiras), G (nova feira), B (detalhe), C (acima do limite), D (adicionar receita) e D2 (adicionar avulso). **Faltam** E (lista com anotações da feira e aviso de lista desatualizada) e F (concluir feira, com previsão x compra) e a página de visão geral. O limite mensal de chamadas do Figma no plano gratuito foi atingido antes de terminar.
+
+### Entregas
+| # | Entrega | Tamanho | Pronto quando |
+|---|---|---|---|
+| 1 | Banco e dados: migração, tipos, `rows`, sincronização, levar para a casa com ligação das receitas | M | `test:db` passa com casos novos (acesso entre duas casas, registros inválidos); testes de ida e volta e de levar para a casa |
+| 2 | Cálculo: `domain/plans.ts` | M/G | testes cobrem soma de repetidos, remover receita mantendo avulsos, reserva de estoque entre duas feiras, limite e itens sem preço |
+| 3 | Telas: criar, editar e excluir feira; adicionar e remover receita e avulso; linhas, previsão e limite | G | cenário no navegador com duas feiras; telas em tema claro e escuro e em 320 px |
+| 4 | Comprar e concluir: enviar para a lista, atualizar a lista, concluir com previsão guardada | M | cenário no navegador: duas feiras, compra de uma, a outra recalcula |
+| 5 | Costuras: atalho "Adicionar a uma feira" na receita, resumo no Início, documentação | P | cenário no navegador e documentação atualizada |
+
+### Fora da primeira versão (para depois)
+- Mercado preferido por feira (coluna opcional, fácil de acrescentar depois).
+- Compras recorrentes (repetir toda semana).
+- Notificação de feira atrasada (exige envio com o app fechado).
+- Dividir o total real da compra entre as feiras.
 
 ## Sincronização
 
