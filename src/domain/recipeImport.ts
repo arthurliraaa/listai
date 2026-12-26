@@ -33,9 +33,20 @@ const tidy = (line: string) =>
     .replace(/\s+/g, ' ')
     .trim();
 
+/** As linhas que têm o que dizer, sem marcadores e sem os botões da página. */
+export const recipeLines = (text: string) =>
+  text
+    .split(/\r?\n/)
+    .map(tidy)
+    .filter((l) => /[\p{L}\d]/u.test(l) && !NOISE.test(l));
+
+// Daqui para baixo, numa página copiada, já não é a receita.
+const END =
+  /^(?:nutrition(?:al)?(?: facts| information)?|informa(?:ção|ções) nutriciona(?:l|is)|tried (?:this|the) recipe.*|did you make this.*)\s*:?$/iu;
+
 // Botões e avisos que vêm junto quando se copia a página.
 const NOISE =
-  /^(?:imprimir|compartilhar|salvar|avaliar|print|save|share|pin|jump to recipe|ver receita|publicidade|anúncio|advertisement|(?:\d+x\s*)+)$/i;
+  /^(?:imprimir|compartilhar|salvar|avaliar|print|save|share|pin|jump to recipe|ver receita|publicidade|anúncio|advertisement|cook mode\b.*|(?:\d+x\s*)+)$/i;
 const META = /^(?:dificuldade|custo|categoria|course|cuisine|calorias|calories|autor|author)(?!\p{L})/iu;
 const TIME =
   /^(?:tempo|preparo|cozimento|forno|prep|cook|total|active)(?!\p{L})[^.]{0,40}?\d+\s*(?:min|h(?!\p{L})|hora|hour|hr)/iu;
@@ -79,10 +90,7 @@ function splitList(line: string): string[] {
 }
 
 export function readRecipeText(text: string): ImportedRecipe {
-  const lines = text
-    .split(/\r?\n/)
-    .map(tidy)
-    .filter((l) => /[\p{L}\d]/u.test(l) && !NOISE.test(l));
+  const lines = recipeLines(text);
   const titled = lines.some((l) => header(l, INGREDIENTS));
   const quantities = lines.some(measured);
   const ingredients: Ingredient[] = [];
@@ -96,6 +104,7 @@ export function readRecipeText(text: string): ImportedRecipe {
 
   for (let i = 0; i < lines.length; i++) {
     let line = lines[i]!;
+    if (END.test(line) && ingredients.length) break;
     if (META.test(line) || TIME_PARTS.test(line) || (line.length <= 50 && TIME.test(line))) continue;
 
     const found = SERVINGS.exec(line)?.groups;
@@ -146,7 +155,7 @@ export function readRecipeText(text: string): ImportedRecipe {
     if (isStep(line)) {
       mode = 'steps';
       steps.push(line);
-    } else if (!isPart(line) && (titled || measured(line) || words(line) <= 6)) {
+    } else if (!isPart(line) && (titled || measured(line) || words(line.replace(/\s*\([^)]*\)/g, '')) <= 6)) {
       for (const piece of splitList(line)) {
         const read = parseIngredient(piece);
         const short = read.name.slice(0, NAME_MAX).trim();

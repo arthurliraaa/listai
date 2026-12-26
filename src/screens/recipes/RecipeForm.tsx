@@ -13,7 +13,7 @@ import {
   updateRecipe,
   type RecipeInput,
 } from '../../domain/recipes';
-import type { ImportedRecipe } from '../../domain/recipeImport';
+import { recipeLines, type ImportedRecipe } from '../../domain/recipeImport';
 import type { Ingredient, Recipe } from '../../domain/types';
 import { RECIPE_UNITS, type RecipeUnit } from '../../domain/units';
 import { BackLink, Heading, Screen } from '../../ui/layout';
@@ -57,11 +57,7 @@ function Form({ initial }: { initial?: Recipe }) {
   const change = (key: string, patch: Partial<Row>) =>
     setRows((old) => old.map((r) => (r.key === key ? { ...r, ...patch } : r)));
 
-  const read = (text: string) =>
-    text
-      .split(/\r?\n/)
-      .filter((l) => l.trim())
-      .map((l) => toRow(parseIngredient(l)));
+  const read = (text: string) => recipeLines(text).map((l) => toRow(parseIngredient(l)));
 
   /** Receita inteira: completa o que está vazio e acrescenta os ingredientes, sem apagar o digitado. */
   function fill(recipe: ImportedRecipe) {

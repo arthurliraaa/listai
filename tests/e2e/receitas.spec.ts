@@ -234,3 +234,11 @@ test('colar a receita inteira preenche nome, rendimento, ingredientes e preparo'
   await expect(ingredient(page, 'Cenouras médias')).toBeVisible();
   expect(errors).toEqual([]);
 });
+
+test('colar a lista de um site no campo de ingrediente ignora botões e quadradinhos', async ({ page }) => {
+  await page.goto('/receitas/nova');
+  await paste(page.getByLabel('Adicionar ingrediente'), '1x\n2x\n3x\n▢⅓ cup brown sugar\n▢1 count egg');
+  await expect(page.getByTestId('ingredient-row')).toHaveCount(2);
+  await expect(page.getByLabel('Ingrediente 1', { exact: true })).toHaveValue('Açúcar mascavo');
+  await expect(page.getByLabel('Ingrediente 2', { exact: true })).toHaveValue('Ovos');
+});

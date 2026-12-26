@@ -106,3 +106,79 @@ test('texto que não é receita não inventa ingredientes; nomes enormes são co
   const r = read(`2 xícaras de ${'farinha '.repeat(30)}`);
   assert.ok(r.ingredients[0]!.name.length <= 60);
 });
+
+// Lista copiada de um site americano (torta de maçã), exatamente como vem.
+const APPLE_PIE = [
+  '1x',
+  '2x',
+  '3x',
+  '▢1 double pie crust',
+  '▢2.25 lbs. apples, peeled and cored (a mixture of tart and sweet - I like to do Granny Smith & Honeycrisp)',
+  '▢⅓ cup brown sugar',
+  '▢3 tablespoons all-purpose flour',
+  '▢1 ½ teaspoons cinnamon',
+  '▢¾ teaspoon salt',
+  '▢½ teaspoon ground nutmeg',
+  '▢¼ teaspoon ground ginger',
+  '▢¼ teaspoon allspice',
+  '▢2 tablespoons apple cider (optional)',
+  '▢1 tablespoon lemon juice',
+  '▢1 count egg (for an egg wash)',
+  '▢1 tablespoon water (for an egg wash)',
+  '▢turbinado sugar (optional - for crust)',
+];
+const APPLE_PIE_READ = [
+  '1 un Massa de torta dupla',
+  '1020 g Maçã',
+  '0.333 xícara Açúcar mascavo',
+  '3 colher de sopa Farinha de trigo',
+  '1.5 colher de chá Canela em pó',
+  '0.75 colher de chá Sal',
+  '0.5 colher de chá Noz-moscada',
+  '0.25 colher de chá Gengibre em pó',
+  '0.25 colher de chá Pimenta-da-jamaica',
+  '2 colher de sopa Suco de maçã',
+  '1 colher de sopa Suco de limão',
+  '1 un Ovos',
+  '1 colher de sopa Água',
+  'Açúcar demerara',
+];
+const full = (r: ReturnType<typeof read>) =>
+  r.ingredients.map((i) => [i.quantity, i.unit, i.name].filter((v) => v !== null).join(' '));
+
+test('lista de site americano: todos os itens certos e em português', () => {
+  assert.deepEqual(full(read(...APPLE_PIE)), APPLE_PIE_READ);
+});
+
+test('página inteira do site: equipamentos, avisos e tabela nutricional ficam de fora', () => {
+  const r = read(
+    'Classic Apple Pie',
+    'Print Recipe',
+    'Prep Time 20 minutes mins',
+    'Resting Time 1 hour hr',
+    'Servings 8',
+    'Calories 310 kcal',
+    'Equipment',
+    "▢Chef's Knife",
+    '▢9.5" Pie Dish',
+    'Ingredients',
+    ...APPLE_PIE,
+    'Cook Mode Prevent your screen from going dark',
+    'Instructions',
+    'Apple Pie',
+    'Slice the apples.',
+    'Bake at 425℉ for 20 minutes.',
+    'Nutrition',
+    'Serving: 1slice | Calories: 310kcal',
+    'Tried this recipe yet?',
+  );
+  assert.equal(r.name, 'Classic Apple Pie');
+  assert.equal(r.servings, '8');
+  assert.deepEqual(full(r), APPLE_PIE_READ);
+  assert.equal(r.steps, 'Apple Pie\nSlice the apples.\nBake at 425℉ for 20 minutes.');
+});
+
+test('só a lista: observação longa entre parênteses não faz o item sumir', () => {
+  const r = read('2 eggs', 'turbinado sugar (optional - for the top of the crust)');
+  assert.equal(r.ingredients.length, 2);
+});
