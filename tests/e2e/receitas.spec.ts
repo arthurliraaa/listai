@@ -205,3 +205,32 @@ test('receita em inglês: medidas e nomes viram os do app, e o forno mostra °C'
   await expect(page.getByLabel('Modo de preparo (opcional)')).toHaveValue(/^Preheat the oven to 350°F\.\n/);
   expect(errors).toEqual([]);
 });
+
+test('colar a receita inteira preenche nome, rendimento, ingredientes e preparo', async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.goto('/receitas/nova');
+  await page.getByRole('button', { name: 'Colar receita copiada' }).click();
+  const text = page.getByLabel('Texto da receita');
+  await text.fill('Oi, tudo bem?');
+  await page.getByRole('button', { name: 'Separar ingredientes' }).click();
+  await sees(page, 'Não encontrei ingredientes nesse texto');
+  await text.fill(
+    'Bolo de cenoura\n\nRendimento: 12 porções\n\nIngredientes\nMassa:\n3 cenouras médias\n4 ovos\n1 xícara (chá) de óleo\nCobertura:\n1 colher (sopa) de manteiga\n\nModo de preparo\nBata tudo no liquidificador.\nAsse por 40 minutos.',
+  );
+  await shot(page, '49-colar-receita');
+  await page.getByRole('button', { name: 'Separar ingredientes' }).click();
+
+  await sees(page, '4 ingredientes encontrados');
+  await expect(page.getByLabel('Nome da receita')).toHaveValue('Bolo de cenoura');
+  await expect(page.getByLabel('Rende (opcional)')).toHaveValue('12 porções');
+  await expect(page.getByTestId('ingredient-row')).toHaveCount(4);
+  await expect(page.getByLabel('Ingrediente 3', { exact: true })).toHaveValue('Óleo');
+  await expect(page.getByLabel('Medida do ingrediente 3')).toHaveValue('xícara');
+  await expect(page.getByLabel('Modo de preparo (opcional)')).toHaveValue(
+    'Bata tudo no liquidificador.\nAsse por 40 minutos.',
+  );
+  await shot(page, '50-receita-preenchida');
+  await page.getByRole('button', { name: 'Salvar receita' }).click();
+  await expect(ingredient(page, 'Cenouras médias')).toBeVisible();
+  expect(errors).toEqual([]);
+});

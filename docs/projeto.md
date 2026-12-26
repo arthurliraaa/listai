@@ -54,6 +54,9 @@ Controlar a feira de uma casa pelo celular: o que há em casa, o que falta, quan
 - "Fiz a receita" desconta o que dá para medir e avisa o que precisa ser conferido; dá para desfazer.
 - A sugestão "Aproveite o que vence" usa os itens com alerta de validade ativo.
 
+### Receita colada inteira (26/12/2026)
+Na receita nova, "Colar receita copiada" separa nome, rendimento, ingredientes e modo de preparo (`domain/recipeImport.ts`). São pistas, não um formato fixo: a pessoa confere antes de salvar, e o que ela já tinha digitado não é apagado.
+
 ### Receitas em inglês (26/12/2026)
 - **Medidas:** cup = xícara (a americana tem 236,6 ml e o app usa 240 ml), tbsp = colher de sopa, tsp = colher de chá, pinch ou dash = pitada, clove = dente, can = lata, package = pacote, jar = pote, bottle = garrafa. Oz, lb, fl oz, pint, quart, gallon e stick (de manteiga, 113 g) viram g ou ml, arredondados de 5 em 5. Se a linha traz o valor métrico entre parênteses ("1 cup (120 g) flour"), vale o métrico.
 - **Nomes:** um dicionário de cerca de 110 ingredientes comuns (`src/domain/english.ts`). Palavras de preparo ("large", "chopped", "unsalted", "sifted") são ignoradas. O que não está no dicionário fica como foi escrito. Algumas escolhas são suposições: flour = farinha de trigo, pepper = pimenta-do-reino, heavy cream = creme de leite fresco.

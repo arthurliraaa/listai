@@ -13,6 +13,7 @@ import {
   updateRecipe,
   type RecipeInput,
 } from '../../domain/recipes';
+import type { ImportedRecipe } from '../../domain/recipeImport';
 import type { Ingredient, Recipe } from '../../domain/types';
 import { RECIPE_UNITS, type RecipeUnit } from '../../domain/units';
 import { BackLink, Heading, Screen } from '../../ui/layout';
@@ -21,6 +22,7 @@ import { recipePath } from '../../ui/recipes';
 import { useSession } from '../../ui/session';
 import { styles } from '../../ui/styles';
 import { useActions } from '../../ui/useActions';
+import { PasteRecipe } from './PasteRecipe';
 
 interface Row {
   key: string;
@@ -60,6 +62,15 @@ function Form({ initial }: { initial?: Recipe }) {
       .split(/\r?\n/)
       .filter((l) => l.trim())
       .map((l) => toRow(parseIngredient(l)));
+
+  /** Receita inteira: completa o que está vazio e acrescenta os ingredientes, sem apagar o digitado. */
+  function fill(recipe: ImportedRecipe) {
+    setName((old) => (old.trim() ? old : recipe.name));
+    setServings((old) => (old.trim() ? old : recipe.servings));
+    setSteps((old) => (old.trim() ? old : recipe.steps));
+    setRows((old) => [...old, ...recipe.ingredients.map(toRow)]);
+    setError('');
+  }
 
   function add() {
     if (!line.trim()) return;
@@ -132,6 +143,7 @@ function Form({ initial }: { initial?: Recipe }) {
       }
     >
       <form noValidate className="flex flex-col gap-3.5" onSubmit={save}>
+        {!initial && <PasteRecipe onRead={fill} />}
         <Field label="Nome da receita" htmlFor="recipe-name">
           <input
             id="recipe-name"
