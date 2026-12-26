@@ -132,7 +132,39 @@ select t.fails($q$ update recipes set ingredients = (select jsonb_agg(n) from ge
 select t.fails($q$ update recipes set name = ' ', changed_at = now() $q$, 'receita sem nome é recusada');
 select t.fails($q$ delete from recipes $q$, 'não existe exclusão direta de receita');
 
+do $$ begin raise notice '## Feiras planejadas'; end $$;
+insert into plans (id, household_id, name, planned_on, limit_cents, changed_at)
+  values ('60000000-0000-0000-0000-000000000001', t.get('casa')::uuid, 'Feira da semana', current_date, 15000, now() - interval '1 hour');
+insert into plan_entries (id, household_id, plan_id, kind, recipe_id, times, changed_at)
+  values ('70000000-0000-0000-0000-000000000001', t.get('casa')::uuid, '60000000-0000-0000-0000-000000000001', 'recipe',
+          '50000000-0000-0000-0000-000000000001', 0.5, now() - interval '1 hour');
+insert into plan_entries (id, household_id, plan_id, kind, name, quantity, unit, changed_at)
+  values ('70000000-0000-0000-0000-000000000002', t.get('casa')::uuid, '60000000-0000-0000-0000-000000000001', 'item',
+          'Farinha de trigo', 500, 'g', now() - interval '1 hour');
+select t.ok((select count(*) = 2 from plan_entries where updated_by = auth.uid()), 'feira, receita e avulso são gravados');
+select t.ok(t.affected($q$ update plans set name = 'Velha', changed_at = now() - interval '2 hours' $q$) = 0, 'mudança antiga na feira é ignorada');
+select t.fails($q$ update plans set name = ' ', changed_at = now() $q$, 'feira sem nome é recusada');
+select t.fails($q$ update plans set limit_cents = 0, changed_at = now() $q$, 'limite zero é recusado');
+select t.fails($q$ insert into plan_entries (id, household_id, plan_id, kind, times, changed_at)
+  values (gen_random_uuid(), t.get('casa')::uuid, gen_random_uuid(), 'recipe', 1, now()) $q$, 'receita sem dizer qual é recusada');
+select t.fails($q$ insert into plan_entries (id, household_id, plan_id, kind, recipe_id, changed_at)
+  values (gen_random_uuid(), t.get('casa')::uuid, gen_random_uuid(), 'recipe', gen_random_uuid(), now()) $q$, 'receita sem quantas vezes é recusada');
+select t.fails($q$ insert into plan_entries (id, household_id, plan_id, kind, recipe_id, times, changed_at)
+  values (gen_random_uuid(), t.get('casa')::uuid, gen_random_uuid(), 'recipe', gen_random_uuid(), 0, now()) $q$, 'receita zero vezes é recusada');
+select t.fails($q$ insert into plan_entries (id, household_id, plan_id, kind, changed_at)
+  values (gen_random_uuid(), t.get('casa')::uuid, gen_random_uuid(), 'item', now()) $q$, 'avulso sem nome é recusado');
+select t.fails($q$ update plan_entries set unit = null, changed_at = now() where kind = 'item' $q$, 'quantidade sem medida é recusada');
+select t.fails($q$ delete from plans $q$, 'não existe exclusão direta de feira');
+select t.fails($q$ delete from plan_entries $q$, 'não existe exclusão direta de receita ou avulso da feira');
+
 select t.as('caio');
+select t.ok((select count(*) = 0 from plans) and (select count(*) = 0 from plan_entries), 'quem é de fora não vê feiras');
+select t.fails($q$ insert into plans (id, household_id, name, changed_at)
+  values (gen_random_uuid(), t.get('casa')::uuid, 'Intrusa', now()) $q$, 'quem é de fora não cria feira');
+select t.fails($q$ insert into plan_entries (id, household_id, plan_id, kind, name, changed_at)
+  values (gen_random_uuid(), t.get('casa')::uuid, '60000000-0000-0000-0000-000000000001', 'item', 'Intruso', now()) $q$,
+  'quem é de fora não põe nada na feira');
+select t.ok(t.affected($q$ update plans set name = 'Invadida', changed_at = now() $q$) = 0, 'quem é de fora não altera feira');
 select t.ok((select count(*) = 0 from recipes), 'quem é de fora não vê receitas');
 select t.fails($q$ insert into recipes (id, household_id, name, ingredients, changed_at)
   values (gen_random_uuid(), t.get('casa')::uuid, 'Intrusa', '[]', now()) $q$, 'quem é de fora não adiciona receita');

@@ -1,6 +1,7 @@
 // Converte os registros do app (camelCase) nas linhas do banco (snake_case) e de volta.
 import { cleanIngredients } from './recipes';
 import type { CollectionName, Collections } from './types';
+import { RECIPE_UNITS } from './units';
 
 export const TABLES: Record<CollectionName, string> = {
   items: 'items',
@@ -9,6 +10,8 @@ export const TABLES: Record<CollectionName, string> = {
   products: 'products',
   prices: 'prices',
   recipes: 'recipes',
+  plans: 'plans',
+  planEntries: 'plan_entries',
 };
 
 const STAMP = { changedAt: 'changed_at', deletedAt: 'deleted_at' } as const;
@@ -74,6 +77,27 @@ const FIELDS: { [C in CollectionName]: Record<keyof Collections[C], string> } = 
     steps: 'steps',
     ...STAMP,
   },
+  plans: {
+    id: 'id',
+    name: 'name',
+    plannedOn: 'planned_on',
+    limitCents: 'limit_cents',
+    doneOn: 'done_on',
+    purchaseId: 'purchase_id',
+    forecastCents: 'forecast_cents',
+    ...STAMP,
+  },
+  planEntries: {
+    id: 'id',
+    planId: 'plan_id',
+    kind: 'kind',
+    recipeId: 'recipe_id',
+    times: 'times',
+    name: 'name',
+    quantity: 'quantity',
+    unit: 'unit',
+    ...STAMP,
+  },
 };
 
 // Colunas "numeric", que podem chegar como texto.
@@ -81,6 +105,7 @@ const DECIMALS: Partial<Record<CollectionName, string[]>> = {
   items: ['quantity'],
   products: ['size'],
   prices: ['quantity'],
+  planEntries: ['times', 'quantity'],
 };
 
 export type Row = Record<string, unknown>;
@@ -104,5 +129,7 @@ export function fromRow<C extends CollectionName>(collection: C, row: Row): Coll
   if (record.deletedAt) record.deletedAt = new Date(record.deletedAt as string).toISOString();
   for (const key of DECIMALS[collection] ?? []) if (record[key] !== null) record[key] = Number(record[key]);
   if (collection === 'recipes') record.ingredients = cleanIngredients(record.ingredients);
+  if (collection === 'planEntries' && record.unit !== null)
+    record.unit = RECIPE_UNITS.find((u) => u === record.unit) ?? 'un';
   return record as unknown as Collections[C];
 }

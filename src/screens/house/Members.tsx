@@ -13,12 +13,13 @@ function ImportLocal() {
   const { busy, error, run } = useTask();
   const [confirming, setConfirming] = useState(false);
   const local = session.localSummary();
-  if (!local.items && !local.prices && !local.recipes) return null;
-  const describe = ({ items, prices, recipes }: typeof local) =>
+  if (!local.items && !local.prices && !local.recipes && !local.plans) return null;
+  const describe = ({ items, prices, recipes, plans }: typeof local) =>
     [
       items && plural(items, 'item', 'itens'),
       prices && plural(prices, 'preço', 'preços'),
       recipes && plural(recipes, 'receita', 'receitas'),
+      plans && plural(plans, 'feira', 'feiras'),
     ]
       .filter(Boolean)
       .join(', ') || 'nada novo';

@@ -299,7 +299,8 @@ test('receita vai ao banco e volta; ingredientes malformados são ignorados', ()
 });
 
 test('levar para a casa não repete receita de mesmo nome', () => {
-  const empty = { items: [], events: [], markets: [], products: [], prices: [], recipes: [] };
+  const lists = { items: [], events: [], markets: [], products: [], prices: [] };
+  const empty = { ...lists, recipes: [], plans: [], planEntries: [] };
   const merged = mergeIntoHouse(
     { ...empty, recipes: [recipe(['1 ovo']), recipe(['1 ovo'], 'Bolo')] },
     { ...empty, recipes: [recipe(['2 ovos'], 'pão caseiro')] },

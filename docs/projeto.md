@@ -63,7 +63,7 @@ Na receita nova, "Colar receita copiada" separa nome, rendimento, ingredientes e
 - **Temperaturas:** no detalhe da receita, 350°F, 350 degrees F, 350F e faixas como 350-375°F ganham "(≈ 175 °C)", arredondado de 5 em 5 °C a partir de 100 °C. Um "350 F" solto, ou "2F", não é convertido. Se o texto já traz o Celsius, nada muda. O texto salvo não é alterado.
 - **Fora do escopo:** traduzir o modo de preparo e o nome da receita (exigiria um serviço de tradução e um servidor; hoje use o tradutor do navegador), gas mark e medidas imperiais britânicas (a pint britânica, por exemplo, tem 568 ml).
 
-## Feira planejada (planejamento, nada construído ainda)
+## Feira planejada (em construção: entrega 1 de 5 feita)
 
 ### Regras decididas
 - Várias feiras abertas ao mesmo tempo (do dia, da semana ou do mês).
@@ -99,10 +99,10 @@ A feira planejada **não guarda ingredientes nem a lista de compras**. Guarda s�
 - **Novo:** `domain/plans.ts` (junção das fontes, reserva de estoque por data, limite) e as telas.
 
 ### O que muda no banco (migração nova, nada nas tabelas existentes)
-- `plans`: nome, data prevista (opcional), limite em centavos (opcional), situação (aberta ou concluída), concluída em, `purchase_id` e previsão em centavos guardadas ao concluir.
+- `plans`: nome, data prevista (opcional), limite em centavos (opcional), `done_on` (vazio = aberta), `purchase_id` e previsão em centavos guardadas ao concluir.
 - `plan_entries`: um registro por receita ou avulso. Colunas: feira, tipo (`recipe` ou `item`), receita e quantidade (para receita), nome, quantidade e medida (para avulso). Regra no banco: receita exige receita e quantidade maior que zero; avulso exige nome.
 - Mesmo padrão das outras: casa dona do registro, exclusão marcada, acesso só para quem é da casa, aviso em tempo real.
-- Ao levar dados do aparelho para a casa, as entradas precisam apontar para o **novo** código da receita (hoje a receita ganha código novo sem guardar a ligação; isso será corrigido).
+- Ao levar dados do aparelho para a casa, as entradas passam a apontar para o código **novo** da receita, ou para a receita de mesmo nome que a casa já tinha.
 
 ### Casos difíceis
 1. **Estoque entre feiras:** a ordem é pela data (sem data, por último). Mudar uma data muda quanto sobra para as outras; a tela diz "considera o que a feira X já usa".

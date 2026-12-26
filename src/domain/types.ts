@@ -97,6 +97,33 @@ export interface Price extends Stamped {
   purchaseId: string | null;
 }
 
+/** Feira planejada. O que falta comprar não é guardado: é calculado na hora. */
+export interface Plan extends Stamped {
+  name: string;
+  /** Data prevista da compra (AAAA-MM-DD). Também define quem fica com o estoque primeiro. */
+  plannedOn: string | null;
+  /** Limite de gasto. Passar dele só avisa. */
+  limitCents: number | null;
+  /** null = aberta. */
+  doneOn: string | null;
+  /** Guardados ao concluir, para comparar previsão e compra. */
+  purchaseId: string | null;
+  forecastCents: number | null;
+}
+
+/** Uma receita ou um item avulso de uma feira. Cada um é um registro, para duas pessoas não se atrapalharem. */
+export interface PlanEntry extends Stamped {
+  planId: string;
+  kind: 'recipe' | 'item';
+  recipeId: string | null;
+  /** Quantas vezes a receita entra: 0,5, 1, 2 ou 3. */
+  times: number | null;
+  /** Avulso, como num ingrediente. Sem quantidade = comprar uma unidade. */
+  name: string | null;
+  quantity: number | null;
+  unit: RecipeUnit | null;
+}
+
 export interface Collections {
   items: Item;
   events: StockEvent;
@@ -104,6 +131,8 @@ export interface Collections {
   products: Product;
   prices: Price;
   recipes: Recipe;
+  plans: Plan;
+  planEntries: PlanEntry;
 }
 export type CollectionName = keyof Collections;
 export const COLLECTIONS: readonly CollectionName[] = [
@@ -113,4 +142,6 @@ export const COLLECTIONS: readonly CollectionName[] = [
   'products',
   'prices',
   'recipes',
+  'plans',
+  'planEntries',
 ];

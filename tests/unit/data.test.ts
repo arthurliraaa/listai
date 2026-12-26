@@ -10,11 +10,15 @@ import { newId } from '../../src/data/id';
 import { RemoteError, type Household, type Remote, type User } from '../../src/data/remote';
 import { createMarket } from '../../src/domain/market';
 import { notePrice } from '../../src/domain/shopping';
+import { mergeIntoHouse } from '../../src/domain/household';
+import { createRecipe } from '../../src/domain/recipes';
 import {
   COLLECTIONS,
   type CollectionName,
   type Collections,
   type Item,
+  type Plan,
+  type PlanEntry,
   type Stamped,
 } from '../../src/domain/types';
 
@@ -35,6 +39,19 @@ const rec = (id: string, seconds: number, name = id) => ({
   deletedAt: null,
 });
 const item = (id: string, name = id): Item => createItem({ name }, { id, now: Date.parse(at(0)) });
+const planEntry = (id: string, planId: string, fields: Partial<PlanEntry>): PlanEntry => ({
+  id,
+  planId,
+  kind: 'item',
+  recipeId: null,
+  times: null,
+  name: null,
+  quantity: null,
+  unit: null,
+  deletedAt: null,
+  changedAt: at(0),
+  ...fields,
+});
 const offlineError = () => new RemoteError('sem rede', true);
 
 /** Servidor falso com a mesma regra do banco: versão antiga não sobrescreve. */
@@ -221,9 +238,9 @@ test('leva o que está no aparelho para a casa sem repetir', async () => {
       { newId },
     ),
   );
-  assert.deepEqual(session.localSummary(), { items: 2, prices: 1, recipes: 0 });
+  assert.deepEqual(session.localSummary(), { items: 2, prices: 1, recipes: 0, plans: 0 });
   await session.createHousehold('Casa', 'Ana');
-  assert.deepEqual(await session.importLocal(), { items: 1, prices: 1, recipes: 0 });
+  assert.deepEqual(await session.importLocal(), { items: 1, prices: 1, recipes: 0, plans: 0 });
   assert.deepEqual(
     session.store
       .all('items')
@@ -237,7 +254,7 @@ test('leva o que está no aparelho para a casa sem repetir', async () => {
   assert.equal(price?.marketId, 'm1');
   assert.equal(price?.itemId, 's1');
   assert.equal(price?.productId, session.store.all('products')[0]?.id);
-  assert.deepEqual(session.localSummary(), { items: 0, prices: 0, recipes: 0 });
+  assert.deepEqual(session.localSummary(), { items: 0, prices: 0, recipes: 0, plans: 0 });
   await session.syncNow();
   assert.equal(server.data.prices.size, 1);
 });
@@ -334,4 +351,75 @@ test('identificadores válidos, com ou sem randomUUID', () => {
   vi.unstubAllGlobals();
   assert.equal(made.size, 200);
   for (const id of made) assert.match(id, uuid);
+});
+
+test('feiras planejadas vão e voltam do banco', () => {
+  const plan: Plan = {
+    id: 'p',
+    name: 'Feira da semana',
+    plannedOn: '2027-01-02',
+    limitCents: 15000,
+    doneOn: null,
+    purchaseId: null,
+    forecastCents: null,
+    deletedAt: null,
+    changedAt: at(0),
+  };
+  assert.deepEqual(fromRow('plans', { ...toRow('plans', plan, 'casa'), updated_by: 'u' }), plan);
+
+  const entry = planEntry('e', 'p', { kind: 'recipe', recipeId: 'r', times: 0.5 });
+  const row = toRow('planEntries', entry, 'casa');
+  assert.equal(row.plan_id, 'p');
+  assert.deepEqual(fromRow('planEntries', { ...row, times: '0.50' }), entry);
+  // Medida desconhecida, gravada por outra versão, não chega ao app.
+  const loose = planEntry('a', 'p', { kind: 'item', name: 'Farinha', quantity: 2, unit: 'g' });
+  const odd = { ...toRow('planEntries', loose, 'casa'), quantity: '2.000', unit: 'saco' };
+  assert.equal(fromRow('planEntries', odd).unit, 'un');
+  assert.equal(fromRow('planEntries', odd).quantity, 2);
+});
+
+test('levar para a casa mantém a feira ligada às receitas, inclusive as que a casa já tinha', () => {
+  const recipe = (id: string, name: string) =>
+    createRecipe({ name, ingredients: [{ name: 'Ovo', quantity: 2, unit: 'un' }] }, { id });
+  const plan = (id: string, deletedAt: string | null = null): Plan => ({
+    id,
+    name: 'Feira',
+    plannedOn: null,
+    limitCents: null,
+    doneOn: null,
+    purchaseId: null,
+    forecastCents: null,
+    deletedAt,
+    changedAt: at(0),
+  });
+  const none = { items: [], events: [], markets: [], products: [], prices: [] };
+  let n = 0;
+  const added = mergeIntoHouse(
+    {
+      ...none,
+      recipes: [recipe('local-pao', 'Pão'), recipe('local-bolo', 'Bolo')],
+      plans: [plan('local-feira'), plan('excluida', at(1))],
+      planEntries: [
+        planEntry('1', 'local-feira', { kind: 'recipe', recipeId: 'local-pao', times: 1 }),
+        planEntry('2', 'local-feira', { kind: 'recipe', recipeId: 'local-bolo', times: 2 }),
+        planEntry('3', 'local-feira', { kind: 'item', name: 'Café' }),
+        planEntry('4', 'excluida', { kind: 'item', name: 'Sal' }),
+      ],
+    },
+    { ...none, recipes: [recipe('casa-pao', 'pão')], plans: [], planEntries: [] },
+    () => 'novo' + ++n,
+  );
+  const [bolo] = added.recipes;
+  const [feira] = added.plans;
+  assert.equal(added.recipes.length, 1);
+  assert.equal(added.plans.length, 1);
+  assert.notEqual(feira!.id, 'local-feira');
+  assert.deepEqual(
+    added.planEntries.map((e) => [e.planId, e.recipeId ?? e.name]),
+    [
+      [feira!.id, 'casa-pao'],
+      [feira!.id, bolo!.id],
+      [feira!.id, 'Café'],
+    ],
+  );
 });

@@ -2,7 +2,7 @@
 import { normalize } from './catalog';
 import { findByName } from './items';
 import { findMarket, findProduct } from './market';
-import type { Item, Market, Price, Product, Recipe, StockEvent } from './types';
+import type { Item, Market, Plan, PlanEntry, Price, Product, Recipe, StockEvent } from './types';
 
 export interface HouseData {
   items: Item[];
@@ -11,15 +11,47 @@ export interface HouseData {
   products: Product[];
   prices: Price[];
   recipes: Recipe[];
+  plans: Plan[];
+  planEntries: PlanEntry[];
 }
 
 export function mergeIntoHouse(local: HouseData, house: HouseData, newId: () => string): HouseData {
-  const out: HouseData = { items: [], events: [], markets: [], products: [], prices: [], recipes: [] };
+  const out: HouseData = {
+    items: [],
+    events: [],
+    markets: [],
+    products: [],
+    prices: [],
+    recipes: [],
+    plans: [],
+    planEntries: [],
+  };
 
-  // Receita com o mesmo nome de uma da casa não é repetida.
-  const named = new Set(house.recipes.filter((r) => !r.deletedAt).map((r) => normalize(r.name)));
+  // Receita com o mesmo nome de uma da casa não é repetida. O mapa mantém as feiras ligadas a elas.
+  const named = new Map(house.recipes.filter((r) => !r.deletedAt).map((r) => [normalize(r.name), r.id]));
+  const recipeIds = new Map<string, string>();
   for (const recipe of local.recipes) {
-    if (!recipe.deletedAt && !named.has(normalize(recipe.name))) out.recipes.push({ ...recipe, id: newId() });
+    if (recipe.deletedAt) continue;
+    const twin = named.get(normalize(recipe.name));
+    const id = twin ?? newId();
+    recipeIds.set(recipe.id, id);
+    if (!twin) out.recipes.push({ ...recipe, id });
+  }
+
+  // Feiras não são juntadas pelo nome: "Feira da semana" de duas pessoas são duas intenções.
+  const planIds = new Map<string, string>();
+  for (const plan of local.plans) {
+    if (plan.deletedAt) continue;
+    const id = newId();
+    planIds.set(plan.id, id);
+    out.plans.push({ ...plan, id });
+  }
+  for (const entry of local.planEntries) {
+    const planId = planIds.get(entry.planId);
+    if (entry.deletedAt || !planId) continue;
+    // Receita já excluída no aparelho continua apontando para ela: a feira mostra "receita excluída".
+    const recipeId = entry.recipeId && (recipeIds.get(entry.recipeId) ?? entry.recipeId);
+    out.planEntries.push({ ...entry, id: newId(), planId, recipeId });
   }
 
   // Cada mapa leva o id do aparelho ao id correspondente na casa.
