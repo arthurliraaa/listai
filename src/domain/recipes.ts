@@ -3,6 +3,7 @@
 import { z } from 'zod';
 import { guess, normalize } from './catalog';
 import { createEvent } from './events';
+import { ENGLISH_UNITS, translateIngredient } from './english';
 import { NAME_MAX, alive, createItem, expiryInfo, isOnList, setStatus, stamp, updateItem } from './items';
 import { sizeLabel } from './market';
 import { byId, latestFirst, pricesFor, productOf, reference } from './prices';
@@ -119,17 +120,23 @@ export function cleanIngredients(value: unknown): Ingredient[] {
 
 const NUMBER = String.raw`\d+(?:[.,]\d+)?`;
 const FRACTIONS: Record<string, number> = { '½': 0.5, '¼': 0.25, '¾': 0.75, '⅓': 1 / 3, '⅔': 2 / 3 };
-const WORDS: Record<string, number> = { um: 1, uma: 1, dois: 2, duas: 2, três: 3, meio: 0.5, meia: 0.5 };
+const WORDS: Record<string, number> = {
+  um: 1, uma: 1, dois: 2, duas: 2, três: 3, meio: 0.5, meia: 0.5, one: 1, two: 2, three: 3,
+}; // prettier-ignore
 
 const QUANTITIES: [RegExp, (m: RegExpExecArray) => number][] = [
-  // "1 e 1/2", "1 1/2", "1 e meia"
-  [/^(\d+)\s+(?:e\s+)?(\d+)\/(\d+)/, (m) => Number(m[1]) + Number(m[2]) / Number(m[3])],
-  [/^(\d+)\s*(?:e\s+)?(½|¼|¾|⅓|⅔)/, (m) => Number(m[1]) + FRACTIONS[m[2]!]!],
+  // "1 e 1/2", "1 1/2", "1 and 1/2", "1-1/2", "1 e meia"
+  [/^(\d+)(?:\s+(?:e|and)\s+|\s+|-)(\d+)\/(\d+)/, (m) => Number(m[1]) + Number(m[2]) / Number(m[3])],
+  [/^(\d+)\s*(?:(?:e|and)\s+)?(½|¼|¾|⅓|⅔)/, (m) => Number(m[1]) + FRACTIONS[m[2]!]!],
   [/^(\d+)\s+e\s+mei[ao](?=\s|$)/, (m) => Number(m[1]) + 0.5],
   [/^(\d+)\/(\d+)/, (m) => Number(m[1]) / Number(m[2])],
   [/^(½|¼|¾|⅓|⅔)/, (m) => FRACTIONS[m[1]!]!],
   [new RegExp(`^(${NUMBER})`), (m) => Number(m[1]!.replace(',', '.'))],
-  [/^(um|uma|dois|duas|três|meio|meia)(?=\s)/i, (m) => WORDS[m[1]!.toLowerCase()]!],
+  // "half a cup", "half cup"
+  [/^half(?:\s+an?)?(?=\s)/i, () => 0.5],
+  // "a pinch of salt", "an egg" só vale com uma medida logo depois: sozinho, "a" é só um artigo
+  [/^an?\s+(?=(?:pinch|dash|stick|cup|can|clove|package|jar|bottle)(?:es|s)?\b)/i, () => 1],
+  [/^(um|uma|dois|duas|três|meio|meia|one|two|three)(?=\s)/i, (m) => WORDS[m[1]!.toLowerCase()]!],
 ];
 
 const END = String.raw`\.?(?=\s|$|\()`;
@@ -156,6 +163,10 @@ const UNIT_WORDS: [string, RecipeUnit][] = [
 ];
 const UNIT_PATTERNS = UNIT_WORDS.map(([words, unit]) => [new RegExp(`^${words}${END}`, 'i'), unit] as const);
 
+const ENGLISH_UNIT_PATTERNS = ENGLISH_UNITS.map(
+  ([words, convert, measure]) => [new RegExp(`^${words}${END}`, 'i'), convert, measure] as const,
+);
+
 const capital = (s: string) => s.charAt(0).toLocaleUpperCase('pt-BR') + s.slice(1);
 
 /** A quantidade digitada sozinha: "2", "1,5", "1/2", "1 1/2", "½". Vazio é "a gosto". */
@@ -173,8 +184,11 @@ export function parseAmountText(text: string): number | null {
 /** "2 xícaras de farinha de trigo" vira quantidade 2, medida xícara e nome "Farinha de trigo". */
 export function parseIngredient(line: string): Ingredient {
   let rest = clean(line.replace(/^\s*[-•*·]\s*/, ''));
-  if (/\s+a\s+gosto\.?$/i.test(rest))
-    return { name: capital(rest.replace(/[\s,]+a\s+gosto\.?$/i, '')), quantity: null, unit: null };
+  const taste = /(?:\s+a\s+gosto|[\s,]+to\s+taste)\.?$/i;
+  if (taste.test(rest)) {
+    const name = rest.replace(taste, '').replace(/[\s,]+$/, '');
+    return { name: translateIngredient(name) ?? capital(name), quantity: null, unit: null };
+  }
 
   let quantity: number | null = null;
   for (const [pattern, value] of QUANTITIES) {
@@ -193,16 +207,45 @@ export function parseIngredient(line: string): Ingredient {
       rest = rest.slice(match[0].length).trim();
       break;
     }
+    // Medidas americanas viram as do app: "2 cups" = 2 xícaras, "8 oz" = 225 g.
+    let weighable = false;
+    if (!unit) {
+      for (const [pattern, convert, measure] of ENGLISH_UNIT_PATTERNS) {
+        const match = pattern.exec(rest);
+        if (!match) continue;
+        ({ quantity, unit } = convert(quantity));
+        weighable = measure;
+        rest = rest.slice(match[0].length).trim();
+        break;
+      }
+    }
     unit ??= 'un';
+    // "1 cup (120 g) flour": o peso entre parênteses é mais exato que a xícara.
+    const metric = /^\(\s*(\d+(?:[.,]\d+)?)\s*(kg|g|ml|l)\.?\s*\)\s*/i.exec(rest);
+    if (metric) {
+      if (weighable) {
+        quantity = Math.round(Number(metric[1]!.replace(',', '.')) * 1000) / 1000;
+        unit = ({ kg: 'kg', g: 'g', ml: 'ml', l: 'L' } as const)[
+          metric[2]!.toLowerCase() as 'kg' | 'g' | 'ml' | 'l'
+        ];
+      }
+      rest = rest.slice(metric[0].length).trim();
+    } else {
+      // Outra observação logo depois da medida, como "1 can (14 oz) tomato sauce": sai do nome.
+      rest = rest.replace(/^\([^()]*\)\s*/, '');
+    }
   }
   // Tira o "de" e observações entre parênteses no fim: "1 sachê de fermento (10 g)".
   const name = rest
-    .replace(/^(?:de|da|do)\s+/i, '')
+    .replace(/^(?:de|da|do|of)\s+/i, '')
     .replace(/\s*\([^()]*\)\s*$/, '')
     .replace(/[.;,]+$/, '')
     .trim();
-  if (!quantity) return { name: capital(name || clean(line)), quantity: null, unit: null };
-  return { name: capital(name), quantity, unit };
+  // Nome em inglês conhecido vira o do mercado daqui; o resto fica como foi escrito.
+  const shown = translateIngredient(name) ?? capital(name);
+  if (!quantity)
+    return { name: translateIngredient(name) ?? capital(name || clean(line)), quantity: null, unit: null };
+  return { name: shown, quantity, unit };
 }
 
 // Conferência com a despensa ---------------------------------------------------------------------

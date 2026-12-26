@@ -238,7 +238,8 @@ function Form({ initial }: { initial?: Recipe }) {
           </button>
         </div>
         <p className="text-muted px-1.5 text-[13px]">
-          Escreva como na receita, ou cole a lista inteira (um ingrediente por linha).
+          Escreva como na receita, ou cole a lista inteira (um ingrediente por linha). Receitas em inglês
+          funcionam: 2 cups flour, 1 tbsp sugar, 8 oz butter.
         </p>
 
         <Field label="Modo de preparo (opcional)" htmlFor="steps">

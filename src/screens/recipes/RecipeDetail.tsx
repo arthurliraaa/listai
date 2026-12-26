@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { newId } from '../../data/id';
 import { formatMoney } from '../../domain/money';
+import { annotateTemperatures } from '../../domain/temperature';
 import { addMissingToList, alreadyListed, checkRecipe, cookRecipe, summary } from '../../domain/recipes';
 import type { Recipe } from '../../domain/types';
 import { Blob } from '../../ui/Art';
@@ -29,6 +30,7 @@ function Detail({ recipe }: { recipe: Recipe }) {
   const toast = useToast();
   const [scale, setScale] = useState<Scale>('1');
   const lines = checkRecipe(recipe, Number(scale), pantry);
+  const steps = annotateTemperatures(recipe.steps ?? '');
   const { buying, check, cents, unpriced } = summary(lines);
   const listed = buying.length > 0 && alreadyListed(recipe, lines);
 
@@ -148,7 +150,12 @@ function Detail({ recipe }: { recipe: Recipe }) {
       {recipe.steps && (
         <section className="flex flex-col gap-1.5">
           <h2>Modo de preparo</h2>
-          <p className="wrap-anywhere whitespace-pre-line">{recipe.steps}</p>
+          <p className="wrap-anywhere whitespace-pre-line">{steps.text}</p>
+          {steps.count > 0 && (
+            <p className="text-muted text-[13px]">
+              Temperaturas em °F ganham o valor aproximado em °C. O texto salvo não muda.
+            </p>
+          )}
         </section>
       )}
 

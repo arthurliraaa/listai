@@ -54,6 +54,12 @@ Controlar a feira de uma casa pelo celular: o que há em casa, o que falta, quan
 - "Fiz a receita" desconta o que dá para medir e avisa o que precisa ser conferido; dá para desfazer.
 - A sugestão "Aproveite o que vence" usa os itens com alerta de validade ativo.
 
+### Receitas em inglês (26/12/2026)
+- **Medidas:** cup = xícara (a americana tem 236,6 ml e o app usa 240 ml), tbsp = colher de sopa, tsp = colher de chá, pinch ou dash = pitada, clove = dente, can = lata, package = pacote, jar = pote, bottle = garrafa. Oz, lb, fl oz, pint, quart, gallon e stick (de manteiga, 113 g) viram g ou ml, arredondados de 5 em 5. Se a linha traz o valor métrico entre parênteses ("1 cup (120 g) flour"), vale o métrico.
+- **Nomes:** um dicionário de cerca de 110 ingredientes comuns (`src/domain/english.ts`). Palavras de preparo ("large", "chopped", "unsalted", "sifted") são ignoradas. O que não está no dicionário fica como foi escrito. Algumas escolhas são suposições: flour = farinha de trigo, pepper = pimenta-do-reino, heavy cream = creme de leite fresco.
+- **Temperaturas:** no detalhe da receita, 350°F, 350 degrees F, 350F e faixas como 350-375°F ganham "(≈ 175 °C)", arredondado de 5 em 5 °C a partir de 100 °C. Um "350 F" solto, ou "2F", não é convertido. Se o texto já traz o Celsius, nada muda. O texto salvo não é alterado.
+- **Fora do escopo:** traduzir o modo de preparo e o nome da receita (exigiria um serviço de tradução e um servidor; hoje use o tradutor do navegador), gas mark e medidas imperiais britânicas (a pint britânica, por exemplo, tem 568 ml).
+
 ## Feira planejada (planejamento, nada construído ainda)
 
 ### Regras decididas

@@ -160,3 +160,48 @@ test('o que está para vencer sugere uma receita, nos dois temas e em tela estre
   await sees(page, 'Receita não encontrada');
   expect(errors).toEqual([]);
 });
+
+test('receita em inglês: medidas e nomes viram os do app, e o forno mostra °C', async ({ page }) => {
+  const errors = watchErrors(page);
+  await addItem(page, 'Farinha de trigo', { quantity: '300', unit: 'g' });
+  await addItem(page, 'Ovo', { quantity: '6', unit: 'un' });
+
+  await page.goto('/receitas/nova');
+  await page.getByLabel('Nome da receita').fill('Banana bread');
+  await paste(
+    page.getByLabel('Adicionar ingrediente'),
+    '2 cups all-purpose flour, sifted\n1 tsp baking soda\n8 oz unsalted butter, softened\n2 large eggs\na pinch of salt\n1 cup (240 ml) milk\nSalt and pepper to taste',
+  );
+  await expect(page.getByTestId('ingredient-row')).toHaveCount(7);
+  await expect(page.getByLabel('Ingrediente 1', { exact: true })).toHaveValue('Farinha de trigo');
+  await expect(page.getByLabel('Medida do ingrediente 1')).toHaveValue('xícara');
+  await expect(page.getByLabel('Quantidade do ingrediente 1')).toHaveValue('2');
+  await expect(page.getByLabel('Ingrediente 3', { exact: true })).toHaveValue('Manteiga');
+  await expect(page.getByLabel('Quantidade do ingrediente 3')).toHaveValue('225');
+  await expect(page.getByLabel('Medida do ingrediente 3')).toHaveValue('g');
+  await expect(page.getByLabel('Ingrediente 4', { exact: true })).toHaveValue('Ovos');
+  await expect(page.getByLabel('Medida do ingrediente 5')).toHaveValue('pitada');
+  await expect(page.getByLabel('Medida do ingrediente 6')).toHaveValue('ml');
+  await page
+    .getByLabel('Modo de preparo (opcional)')
+    .fill('Preheat the oven to 350°F.\nBake at 350-375°F for 60 minutes.\nAsse a 180°C.');
+  await shot(page, '48-receita-em-ingles');
+  await page.getByRole('button', { name: 'Salvar receita' }).click();
+
+  // Já reconhece o que há na despensa (nomes traduzidos) e converte as temperaturas só na exibição.
+  await expect(ingredient(page, 'Farinha de trigo')).toContainText('pede 2 xícaras');
+  await expect(ingredient(page, 'Ovos')).toContainText('Tem');
+  await sees(page, 'Preheat the oven to 350°F (≈ 175 °C).');
+  await sees(page, 'Bake at 350-375°F (≈ 175–190 °C) for 60 minutes.');
+  // Temperatura que já está em Celsius não ganha nada.
+  const preparo = page.locator('p.whitespace-pre-line');
+  await expect(preparo).toContainText('Asse a 180°C.');
+  expect(await preparo.innerText()).not.toMatch(/180\s*°C\.?\s*\(≈/);
+  await sees(page, 'Temperaturas em °F ganham o valor aproximado em °C');
+  await shot(page, '49-receita-em-ingles-detalhe');
+
+  // O texto salvo continua o que foi digitado.
+  await page.getByRole('link', { name: 'Editar' }).click();
+  await expect(page.getByLabel('Modo de preparo (opcional)')).toHaveValue(/^Preheat the oven to 350°F\.\n/);
+  expect(errors).toEqual([]);
+});

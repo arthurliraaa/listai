@@ -6,6 +6,7 @@ Aplicativo de celular (PWA) para controlar a feira: o que há em casa, o que est
 
 - **Receitas:** salvas para toda a casa, escrevendo os ingredientes como na receita ou colando a lista. Cada receita mostra o que há em casa, o que falta e quanto custa completar, em meia, uma, duas ou três receitas. O que falta vai para a lista, e "Fiz a receita" desconta da despensa.
 - **Medidas:** xícara, copo e colheres convertidos para ml e, nos ingredientes conhecidos, para um peso aproximado; embalagens comparadas pelo tamanho do produto já registrado.
+- **Receitas em inglês:** ao escrever ou colar os ingredientes, cups, tbsp, tsp, oz, lb, fl oz e stick viram as medidas do app, e os ingredientes comuns (flour, sugar, butter, eggs…) ganham o nome em português. No modo de preparo, temperaturas em °F aparecem também em °C. O texto do preparo não é traduzido.
 - **Modo mercado:** leitura do código de barras pela câmera, por foto ou digitado; itens sem código escolhidos pelo nome; preço por unidade ou por kg.
 - **Carrinho e previsão:** o total do carrinho mais a estimativa do que falta na lista, comparados com a última feira. Finalizar guarda os itens em casa com quantidade e validade.
 - **Preços e mercados:** anotar um preço dizendo o mercado e a data, histórico com gráfico, preço anterior na hora da compra e onde o quilo ou litro sai mais em conta.
