@@ -19,6 +19,7 @@ import type { Item } from '../domain/types';
 import { Art } from '../ui/Art';
 import { ForecastCard, useForecast } from '../ui/ForecastCard';
 import { Heading, Screen } from '../ui/layout';
+import { ListTabs } from '../ui/ListTabs';
 import { useMarkets } from '../ui/market';
 import { MarketSelect, NewMarketForm } from '../ui/MarketPicker';
 import { EmptyState, itemPath } from '../ui/parts';
@@ -150,6 +151,7 @@ export function ShoppingList() {
         )
       }
     >
+      <ListTabs current="daily" />
       {adding && <NewMarketForm onDone={() => setAdding(false)} />}
       {list.length > 0 && (
         <ForecastCard>

@@ -81,7 +81,7 @@ function Nav() {
           <NavLink
             key={to}
             to={to}
-            end
+            end={to !== '/lista'}
             aria-label={to === '/' && alerts ? `${label}, ${alerts} com alerta de validade` : label}
             className={({ isActive }) =>
               `flex h-14.5 flex-col items-center justify-center gap-1 text-[11px] font-bold ${

@@ -41,6 +41,9 @@ export const daysBetween = (from: string, to: string) => Math.round((toUTC(to) -
 export const shortDate = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
 export const longDate = (date = new Date()) =>
   `${WEEKDAYS[date.getDay()]}, ${date.getDate()} de ${MONTHS[date.getMonth()]}`;
+/** "sáb., 02/01" */
+export const weekdayDate = (iso: string) =>
+  `${WEEKDAYS[new Date(toUTC(iso)).getUTCDay()]!.slice(0, 3).toLowerCase()}., ${shortDate(iso)}`;
 export const monthName = (iso: string) => MONTHS[Number(iso.slice(5, 7)) - 1];
 
 export function greeting(hour: number): string {

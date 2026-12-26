@@ -9,26 +9,18 @@ import { Blob } from '../../ui/Art';
 import { BackLink, Heading, Screen } from '../../ui/layout';
 import { EmptyState, Segmented, itemPath } from '../../ui/parts';
 import { lineDetail, lineTag } from '../../ui/recipeText';
-import { recipeArt, recipePath, usePantry } from '../../ui/recipes';
+import { SCALES, recipeArt, recipePath, usePantry } from '../../ui/recipes';
 import { useSession } from '../../ui/session';
 import { styles, tones } from '../../ui/styles';
 import { plural } from '../../ui/syncText';
 import { useToast } from '../../ui/toastContext';
 import { useActions } from '../../ui/useActions';
 
-const SCALES = [
-  { id: '0.5', name: 'Meia' },
-  { id: '1', name: '1 receita' },
-  { id: '2', name: 'Dobro' },
-  { id: '3', name: 'Triplo' },
-] as const;
-type Scale = (typeof SCALES)[number]['id'];
-
 function Detail({ recipe }: { recipe: Recipe }) {
   const pantry = usePantry();
   const actions = useActions();
   const toast = useToast();
-  const [scale, setScale] = useState<Scale>('1');
+  const [scale, setScale] = useState('1');
   const lines = checkRecipe(recipe, Number(scale), pantry);
   const steps = annotateTemperatures(recipe.steps ?? '');
   const { buying, check, cents, unpriced } = summary(lines);

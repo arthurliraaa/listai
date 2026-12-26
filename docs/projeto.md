@@ -63,7 +63,7 @@ Na receita nova, "Colar receita copiada" separa nome, rendimento, ingredientes e
 - **Temperaturas:** no detalhe da receita, 350°F, 350 degrees F, 350F e faixas como 350-375°F ganham "(≈ 175 °C)", arredondado de 5 em 5 °C a partir de 100 °C. Um "350 F" solto, ou "2F", não é convertido. Se o texto já traz o Celsius, nada muda. O texto salvo não é alterado.
 - **Fora do escopo:** traduzir o modo de preparo e o nome da receita (exigiria um serviço de tradução e um servidor; hoje use o tradutor do navegador), gas mark e medidas imperiais britânicas (a pint britânica, por exemplo, tem 568 ml).
 
-## Feira planejada (em construção: entregas 1 e 2 de 5 feitas)
+## Feira planejada (em construção: entregas 1 a 3 de 5 feitas)
 
 ### Regras decididas
 - Várias feiras abertas ao mesmo tempo (do dia, da semana ou do mês).

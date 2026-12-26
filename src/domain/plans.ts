@@ -104,6 +104,8 @@ export function planItem(plan: Plan, text: string, ids: { id: string; now?: numb
 export interface PlanLine extends Line {
   /** Quem pede: nomes das receitas e "Avulso". */
   sources: string[];
+  /** Unidades a comprar pedidas por avulsos sem quantidade. */
+  units?: number;
 }
 
 /** none: sem limite; over: passou; maybe: cabe, mas há item sem preço; within: cabe. */
@@ -176,20 +178,21 @@ function demand(entries: PlanEntry[], recipes: Map<string, Recipe>) {
 
 /** Avulso sem quantidade: comprar uma unidade, sem descontar o que há em casa. */
 function addUnits(lines: Line[], units: Map<string, { name: string; count: number }>, pantry: Pantry) {
-  const out = [...lines];
+  const out: (Line & { units?: number })[] = [...lines];
   for (const [key, { name, count }] of units) {
     const index = out.findIndex((l) => sameName(l.name) === key);
     const line = out[index];
     // Se já vai comprar pelo que as receitas pedem, a unidade está incluída.
     if (line?.need && (line.state === 'missing' || line.state === 'short')) continue;
-    const bought: Line = {
+    const bought = {
+      units: count,
       ...(line ?? {
         name,
         parts: [{ quantity: null, unit: null }],
         need: null,
         item: matchItem(pantry.items, name),
       }),
-      state: 'missing',
+      state: 'missing' as const,
       short: null,
       reason: '',
       purchase: unitPurchase(name, count, pantry),

@@ -13,6 +13,9 @@ import { NoCode } from './screens/market/NoCode';
 import { Prices } from './screens/market/Prices';
 import { Scan } from './screens/market/Scan';
 import { Pantry } from './screens/Pantry';
+import { PlanDetail } from './screens/plans/PlanDetail';
+import { EditPlan, NewPlan } from './screens/plans/PlanForm';
+import { Plans } from './screens/plans/Plans';
 import { RecipeDetail } from './screens/recipes/RecipeDetail';
 import { EditRecipe, NewRecipe } from './screens/recipes/RecipeForm';
 import { Recipes } from './screens/recipes/Recipes';
@@ -65,6 +68,10 @@ export function App({ session }: { session: Session }) {
               <Route path="/novo" element={<NewItem />} />
               <Route path="/editar/:id" element={<EditItem />} />
               <Route path="/lista" element={<ShoppingList />} />
+              <Route path="/lista/feiras" element={<Plans />} />
+              <Route path="/lista/feiras/nova" element={<NewPlan />} />
+              <Route path="/lista/feiras/:id" element={<PlanDetail />} />
+              <Route path="/lista/feiras/:id/editar" element={<EditPlan />} />
               <Route path="/casa" element={<House />} />
               <Route path="/mercado" element={<Scan />} />
               <Route path="/mercado/sem-codigo" element={<NoCode />} />

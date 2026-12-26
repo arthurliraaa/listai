@@ -6,6 +6,13 @@ import type { Recipe } from '../domain/types';
 import { useMarkets } from './market';
 import { useSession } from './session';
 
+export const SCALES = [
+  { id: '0.5', name: 'Meia' },
+  { id: '1', name: '1 receita' },
+  { id: '2', name: 'Dobro' },
+  { id: '3', name: 'Triplo' },
+];
+
 export function usePantry(): Pantry {
   const session = useSession();
   const { current } = useMarkets();
