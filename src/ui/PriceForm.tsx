@@ -27,6 +27,7 @@ import { Field, Segmented } from './parts';
 import { Change, priceLabel, unitLabel, when } from './priceParts';
 import { useSession } from './session';
 import { styles } from './styles';
+import { TagPhoto } from './TagPhoto';
 import { useActions } from './useActions';
 
 export interface Subject {
@@ -288,6 +289,14 @@ export function PriceForm({
           />
         </div>
       </div>
+
+      <TagPhoto
+        onPick={(found) => {
+          setError('');
+          setPrice(priceText(found.cents));
+          setPer(found.per === 'kg' ? 'kg' : null);
+        }}
+      />
 
       {cents !== null && amount !== null && amount > 0 && (
         <div className="flex flex-wrap items-baseline justify-between gap-x-3 px-1.5">

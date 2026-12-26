@@ -2,6 +2,7 @@ dist
 dist-e2e
 test-results
 playwright-report
+public/ocr
 package-lock.json
 *.md
 *.sql
