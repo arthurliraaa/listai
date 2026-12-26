@@ -2,8 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router';
 import { newId } from '../../data/id';
 import { normalize } from '../../domain/catalog';
-import { remove } from '../../domain/items';
-import { planRecipe } from '../../domain/plans';
+import { setPlanRecipe } from '../../domain/plans';
 import { checkRecipe, summary } from '../../domain/recipes';
 import type { Plan, Recipe } from '../../domain/types';
 import { Segmented, Tag } from '../../ui/parts';
@@ -44,10 +43,8 @@ export function AddRecipe({
   }
 
   function save(picked: Recipe) {
-    const made = planRecipe(plan, picked, Number(scale), entries, { id: newId() });
-    // Se duas pessoas adicionaram a mesma receita, escolher a quantidade junta as duas.
-    const extra = entries.filter((e) => e.recipeId === picked.id && e.id !== made.id).map((e) => remove(e));
-    if (actions.record({ planEntries: [made, ...extra] })) onClose();
+    const changes = setPlanRecipe(plan, picked, Number(scale), entries, { id: newId() });
+    if (actions.record({ planEntries: changes })) onClose();
   }
 
   return (

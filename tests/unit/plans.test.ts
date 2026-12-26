@@ -1,7 +1,14 @@
 import assert from 'node:assert/strict';
 import { test } from 'vitest';
 import { createItem, remove, type ItemInput } from '../../src/domain/items';
-import { createPlan, evaluatePlans, planItem, planRecipe, updatePlan } from '../../src/domain/plans';
+import {
+  createPlan,
+  evaluatePlans,
+  planItem,
+  planRecipe,
+  setPlanRecipe,
+  updatePlan,
+} from '../../src/domain/plans';
 import { createRecipe, parseIngredient, type Pantry } from '../../src/domain/recipes';
 import { notePrice } from '../../src/domain/shopping';
 import type { Item, Plan, PlanEntry, Price, Product, Recipe } from '../../src/domain/types';
@@ -206,4 +213,14 @@ test('feira e avulso inválidos são recusados com uma mensagem clara', () => {
   assert.throws(() => planRecipe(week, recipe('Pão', '1 ovo'), 7, [], ids()), /[Qq]uantidade|vezes/);
   const loose = planItem(week, '500 g de farinha', ids());
   assert.deepEqual([loose.kind, loose.name, loose.quantity, loose.unit], ['item', 'Farinha', 500, 'g']);
+});
+
+test('escolher a quantidade junta a receita que entrou duas vezes', () => {
+  const bread = recipe('Pão', '500 g de farinha de trigo');
+  const week = plan('Semana');
+  const twice = [add(week, bread), add(week, bread)];
+  const [kept, extra] = setPlanRecipe(week, bread, 2, twice, ids());
+  assert.deepEqual([kept!.id, kept!.times, kept!.deletedAt], [twice[0]!.id, 2, null]);
+  assert.equal(extra!.id, twice[1]!.id);
+  assert.ok(extra!.deletedAt);
 });

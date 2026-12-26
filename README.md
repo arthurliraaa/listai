@@ -2,13 +2,13 @@
 
 Aplicativo de celular (PWA) para controlar a feira: o que há em casa, o que está acabando, o que comprar e o que usar antes de vencer.
 
-## O que já funciona (fases 1 a 3)
+## O que já funciona
 
 - **Receitas:** salvas para toda a casa, escrevendo os ingredientes como na receita ou colando a lista. Cada receita mostra o que há em casa, o que falta e quanto custa completar, em meia, uma, duas ou três receitas. O que falta vai para a lista, e "Fiz a receita" desconta da despensa.
 - **Medidas:** xícara, copo e colheres convertidos para ml e, nos ingredientes conhecidos, para um peso aproximado; embalagens comparadas pelo tamanho do produto já registrado.
 - **Receitas em inglês:** ao escrever ou colar os ingredientes, cups, tbsp, tsp, oz, lb, fl oz e stick viram as medidas do app, e os ingredientes comuns (flour, sugar, butter, eggs…) ganham o nome em português. No modo de preparo, temperaturas em °F aparecem também em °C. O texto do preparo não é traduzido.
 - **Modo mercado:** leitura do código de barras pela câmera, por foto ou digitado; itens sem código escolhidos pelo nome; preço por unidade ou por kg.
-- **Carrinho e previsão:** o total do carrinho mais a estimativa do que falta na lista, comparados com a última feira. Finalizar guarda os itens em casa com quantidade e validade.
+- **Feiras planejadas:** em Lista → Planejadas, várias feiras ao mesmo tempo (do dia, da semana ou do mês), com receitas e itens avulsos. Cada uma soma os ingredientes, desconta o que há em casa (a de data mais próxima primeiro), mostra a previsão e um limite opcional, vai para a lista e, ao ser concluída, guarda a previsão para comparar com a compra.\n- **Carrinho e previsão:** o total do carrinho mais a estimativa do que falta na lista, comparados com a última feira. Finalizar guarda os itens em casa com quantidade e validade.
 - **Preços e mercados:** anotar um preço dizendo o mercado e a data, histórico com gráfico, preço anterior na hora da compra e onde o quilo ou litro sai mais em conta.
 - **Despensa:** cadastro manual, situação (Tem, Acabando, Falta), local, quantidade, validade e marca preferida. O setor e o local são sugeridos pelo nome.
 - **Alerta de validade (opcional):** cada item com validade escolhe quando avisar (no dia, 1, 3, 7, 15 ou 30 dias antes) ou não avisar. Os alertas aparecem no Início e como um número na barra. O aviso só aparece com o app aberto.

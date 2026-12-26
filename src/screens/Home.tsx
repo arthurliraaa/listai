@@ -16,6 +16,7 @@ import { styles } from '../ui/styles';
 import { SYNC_TEXT, plural } from '../ui/syncText';
 import { useToast } from '../ui/toastContext';
 import { useActions } from '../ui/useActions';
+import { NextPlan } from './plans/NextPlan';
 
 const SUGGESTIONS = ['Arroz', 'Feijão', 'Café', 'Leite', 'Açúcar', 'Óleo', 'Ovos', 'Detergente'];
 const row =
@@ -82,14 +83,17 @@ export function Home() {
       )}
 
       {total.total === 0 ? (
-        <EmptyState
-          title="Comece pela despensa"
-          text="Cadastre o que existe em casa. O que estiver acabando ou faltando entra sozinho na lista."
-        >
-          <Link to="/novo" className={styles.primary}>
-            Adicionar alimento
-          </Link>
-        </EmptyState>
+        <>
+          <EmptyState
+            title="Comece pela despensa"
+            text="Cadastre o que existe em casa. O que estiver acabando ou faltando entra sozinho na lista."
+          >
+            <Link to="/novo" className={styles.primary}>
+              Adicionar alimento
+            </Link>
+          </EmptyState>
+          <NextPlan />
+        </>
       ) : (
         <>
           {alerts.length > 0 ? (
@@ -161,6 +165,8 @@ export function Home() {
               <ArrowRight aria-hidden size={22} />
             </span>
           </Link>
+
+          <NextPlan />
 
           <div className={`${styles.card} py-1!`}>
             <Link to="/despensa?status=repor" className={row}>

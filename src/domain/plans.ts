@@ -1,7 +1,7 @@
 // Feiras planejadas. A feira guarda só o que se quer fazer (receitas e itens avulsos); o que falta comprar é
 // calculado aqui, na hora, a partir da despensa e dos preços. Funções puras.
 import { isValidDate } from './dates';
-import { NAME_MAX, alive, isOnList, stamp, updateItem } from './items';
+import { NAME_MAX, alive, isOnList, remove, stamp, updateItem } from './items';
 import { parsePrice } from './money';
 import { livePrices } from './prices';
 import {
@@ -97,6 +97,21 @@ export function planRecipe(
   const current = entries.find((e) => !e.deletedAt && e.planId === plan.id && e.recipeId === recipe.id);
   if (current) return { ...current, times, changedAt: stamp(current.changedAt, ids.now) };
   return entry(plan, { kind: 'recipe', recipeId: recipe.id, times }, ids);
+}
+
+/** Põe a receita na feira; se duas pessoas a adicionaram, escolher a quantidade junta as duas. */
+export function setPlanRecipe(
+  plan: Plan,
+  recipe: Recipe,
+  times: number,
+  entries: PlanEntry[],
+  ids: { id: string; now?: number },
+): PlanEntry[] {
+  const made = planRecipe(plan, recipe, times, entries, ids);
+  const extra = entries.filter(
+    (e) => !e.deletedAt && e.planId === plan.id && e.recipeId === recipe.id && e.id !== made.id,
+  );
+  return [made, ...extra.map((e) => remove(e, ids.now))];
 }
 
 /** Item avulso, escrito como numa receita: "café", "500 g de farinha". */

@@ -15,12 +15,14 @@ import { styles, tones } from '../../ui/styles';
 import { plural } from '../../ui/syncText';
 import { useToast } from '../../ui/toastContext';
 import { useActions } from '../../ui/useActions';
+import { AddToPlan } from '../plans/AddToPlan';
 
 function Detail({ recipe }: { recipe: Recipe }) {
   const pantry = usePantry();
   const actions = useActions();
   const toast = useToast();
   const [scale, setScale] = useState('1');
+  const [planning, setPlanning] = useState(false);
   const lines = checkRecipe(recipe, Number(scale), pantry);
   const steps = annotateTemperatures(recipe.steps ?? '');
   const { buying, check, cents, unpriced } = summary(lines);
@@ -65,9 +67,14 @@ function Detail({ recipe }: { recipe: Recipe }) {
                 Adicionar o que falta à lista
               </button>
             ))}
-          <button type="button" className={styles.text} onClick={cook}>
-            Fiz a receita
-          </button>
+          <div className="grid grid-cols-2">
+            <button type="button" className={styles.text} onClick={() => setPlanning(true)}>
+              Adicionar a uma feira
+            </button>
+            <button type="button" className={styles.text} onClick={cook}>
+              Fiz a receita
+            </button>
+          </div>
         </div>
       }
     >
@@ -160,6 +167,7 @@ function Detail({ recipe }: { recipe: Recipe }) {
           gramas é aproximado e muda conforme o ingrediente e o jeito de encher a medida.
         </p>
       </details>
+      {planning && <AddToPlan recipe={recipe} initialScale={scale} onClose={() => setPlanning(false)} />}
     </Screen>
   );
 }

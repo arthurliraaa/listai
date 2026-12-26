@@ -143,6 +143,40 @@ test('comprar uma feira: enviar, atualizar, finalizar, concluir e reabrir', asyn
   expect(errors).toEqual([]);
 });
 
+test('atalho na receita e resumo no Início', async ({ page }) => {
+  const errors = watchErrors(page);
+  await setup(page);
+  const openRecipe = async () => {
+    await page.goto('/receitas');
+    await page.getByTestId('recipe-card').filter({ hasText: 'Pão caseiro' }).click();
+    await page.getByRole('button', { name: 'Adicionar a uma feira' }).click();
+  };
+  const sheet = page.getByRole('dialog', { name: 'Adicionar a uma feira' });
+
+  // Sem feira aberta, o atalho leva a criar uma.
+  await openRecipe();
+  await sheet.getByRole('link', { name: 'Planejar uma feira' }).click();
+  await page.getByLabel('Nome da feira').fill('Semana');
+  await page.getByRole('button', { name: 'Criar feira' }).click();
+  await expect(page.getByRole('heading', { name: 'Semana', level: 1 })).toBeVisible();
+
+  await openRecipe();
+  await sheet.getByRole('button', { name: 'Dobro' }).click();
+  await shot(page, 'painel-atalho');
+  await sheet.getByRole('button', { name: 'Adicionar à feira' }).click();
+  await expect(page.getByText('Pão caseiro entrou em "Semana".')).toBeVisible();
+
+  await page.goto('/');
+  const summary = page.getByTestId('next-plan');
+  await expect(summary).toContainText('Semana');
+  await expect(summary).toContainText('1 item para comprar');
+  await shot(page, 'inicio-feira');
+  await summary.click();
+  await expect(page.getByTestId('plan-entry')).toContainText('Dobro');
+
+  expect(errors).toEqual([]);
+});
+
 test('limite inválido avisa e a aba Lista continua marcada nas planejadas', async ({ page }) => {
   await page.goto('/lista/feiras/nova');
   await page.getByLabel('Nome da feira').fill('Hoje');
