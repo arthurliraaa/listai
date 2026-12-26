@@ -18,7 +18,15 @@ interface House {
   members: { userId: string; name: string; role: 'owner' | 'member' }[];
 }
 
-export function createFakeSupabase() {
+/**
+ * Como o projeto trata o cadastro:
+ * - session: já devolve a sessão (e-mail confirmado automaticamente);
+ * - unverified: não devolve a sessão, mas deixa entrar sem confirmar o e-mail;
+ * - confirm: exige o link de confirmação antes da primeira entrada.
+ */
+export type SignupMode = 'session' | 'unverified' | 'confirm';
+
+export function createFakeSupabase(mode: SignupMode = 'session') {
   const users = new Map<string, { id: string; password: string }>();
   const houses = new Map<string, House>();
   const invites = new Map<string, string>();
@@ -57,12 +65,36 @@ export function createFakeSupabase() {
     const path = url.pathname;
     const data = body as Record<string, string>;
     if (path === '/auth/v1/signup') {
+      if (data.password === 'senha-fraca')
+        return [
+          422,
+          {
+            code: 422,
+            error_code: 'weak_password',
+            msg: 'Password should contain at least one character of each: abcdefghijklmnopqrstuvwxyz, ABCDEFGHIJKLMNOPQRSTUVWXYZ, 0123456789.',
+            weak_password: { reasons: ['characters'] },
+          },
+        ];
       users.set(data.email!, { id: randomUUID(), password: data.password! });
-      return [200, session(data.email!)];
+      if (mode === 'session') return [200, session(data.email!)];
+      // Sem sessão: a resposta é só o usuário.
+      return [
+        200,
+        {
+          id: users.get(data.email!)!.id,
+          aud: 'authenticated',
+          email: data.email,
+          app_metadata: {},
+          user_metadata: {},
+          created_at: new Date().toISOString(),
+        },
+      ];
     }
     if (path === '/auth/v1/token') {
       if (users.get(data.email!)?.password !== data.password)
         return [400, { code: 400, error_code: 'invalid_credentials', msg: 'Invalid login credentials' }];
+      if (mode === 'confirm')
+        return [400, { code: 400, error_code: 'email_not_confirmed', msg: 'Email not confirmed' }];
       return [200, session(data.email!)];
     }
     if (path === '/auth/v1/logout') return [204, null];

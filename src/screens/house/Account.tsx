@@ -55,6 +55,12 @@ export function Account() {
           value={password}
           onChange={(e) => setPassword(e.target.value)}
         />
+        {creating && (
+          <p className="text-muted px-1.5 text-[13px]">
+            Mínimo de 8 caracteres, com letra minúscula, letra maiúscula, número e símbolo (por exemplo ! ou
+            @).
+          </p>
+        )}
       </CardForm>
     </>
   );

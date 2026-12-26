@@ -136,9 +136,19 @@ export function createSession({ storage, remote, newId }: Options) {
       await refresh();
     },
     async signUp(email: string, password: string) {
-      const result = await server().signUp(email, password);
-      if (!result.needsConfirmation) await refresh();
-      return result;
+      let { needsConfirmation } = await server().signUp(email, password);
+      if (needsConfirmation) {
+        // Com "Confirm email" desligado no painel, o Supabase deixa entrar sem confirmar, mas o cadastro não devolve
+        // a sessão. Tentar entrar logo em seguida evita pedir uma confirmação que o projeto não exige.
+        try {
+          await server().signIn(email, password);
+          needsConfirmation = false;
+        } catch {
+          // O projeto exige confirmar o e-mail: a pessoa recebe o aviso e entra depois do link.
+        }
+      }
+      if (!needsConfirmation) await refresh();
+      return { needsConfirmation };
     },
     async createHousehold(name: string, displayName: string) {
       await server().createHousehold(name, displayName);

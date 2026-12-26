@@ -14,6 +14,8 @@ Sem estes passos o app funciona apenas no aparelho.
 4. Em **Authentication → Sign In / Providers → Email**:
    - defina a senha mínima de 8 caracteres;
    - decida sobre **Confirm email**. O envio de e-mail incluído no Supabase é bastante limitado (poucas mensagens e, em projetos novos, apenas para endereços da própria equipe). Para a confirmação funcionar para a família, configure um SMTP próprio. Para um primeiro teste, é possível desligar a confirmação, sabendo que então qualquer pessoa pode criar conta com qualquer e-mail (ela continua sem acesso à sua casa sem um convite).
+   - **Senha:** o projeto novo exige letra minúscula, maiúscula, número e símbolo, além do mínimo de caracteres (opção *Password requirements*). O app explica isso ao criar a conta.
+   - **Confirm email desligado:** na tela *Sign In / Providers → User Signups*, desligar essa opção deixa a pessoa **entrar sem confirmar o e-mail**, mas o cadastro continua sem devolver a sessão. Por isso o app tenta entrar logo depois de criar a conta. Se o projeto exigir confirmação, o app avisa que enviou o link.
 5. Copie `.env.example` para `.env.local` e preencha `VITE_SUPABASE_URL` e `VITE_SUPABASE_ANON_KEY` com a *Project URL* e a chave pública (*anon* ou *publishable*) de **Project Settings → API**. **Nunca** use a chave `service_role` ou *secret*.
 6. Pare e inicie de novo o `npm run dev`.
 7. No app, abra **Casa**, crie a conta, crie a casa e envie o convite.
@@ -24,4 +26,6 @@ Ao publicar o app, atualize o *Site URL* e o *Redirect URLs* com o endereço pub
 
 - O plano gratuito costuma pausar projetos sem uso por cerca de uma semana. Confira a regra atual no site.
 - O convite vale por 7 dias e permite a entrada de quem tiver o link. Cada casa aceita até 20 pessoas.
+- **Antes de convidar a família:** o envio de e-mail gratuito do Supabase só entrega para endereços da própria equipe e tem limite por hora. Para a confirmação de e-mail e a recuperação de senha funcionarem para outras pessoas, configure um envio próprio (SMTP).
+- Para criar contas de teste sem e-mail: *Authentication → Users → Add user*, marcando *Auto Confirm User*.
 - A recuperação de senha pelo app ainda não existe; por enquanto, use o painel do Supabase.

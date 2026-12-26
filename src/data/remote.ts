@@ -49,7 +49,10 @@ const MESSAGES: [RegExp, string][] = [
   [/invalid login credentials/i, 'E-mail ou senha incorretos.'],
   [/email not confirmed/i, 'Confirme seu e-mail pelo link que enviamos e tente entrar de novo.'],
   [/already registered/i, 'Esse e-mail já tem conta. Use "Entrar".'],
-  [/password should be/i, 'A senha precisa ser mais forte (pelo menos 8 caracteres).'],
+  [
+    /password should|weak.?password/i,
+    'Senha fraca. Use 8 ou mais caracteres, com letra minúscula, letra maiúscula, número e símbolo (por exemplo ! ou @).',
+  ],
   [/convite_invalido/i, 'Convite inválido ou vencido. Peça um novo.'],
   [/casa_cheia/i, 'Essa casa já atingiu o limite de pessoas.'],
   [/limite_de_casas/i, 'Você atingiu o limite de casas.'],

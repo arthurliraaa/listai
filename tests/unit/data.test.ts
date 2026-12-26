@@ -255,6 +255,33 @@ test('dados salvos antes dos preços continuam abrindo e sincronizando', () => {
   assert.equal(store.pendingCount(), 2);
 });
 
+test('cadastro entra sozinho quando o projeto deixa entrar sem confirmar o e-mail', async () => {
+  const server = fakeAccount(fakeServer());
+  server.state.user = null;
+  let entries = 0;
+  server.remote.signUp = async () => ({ needsConfirmation: true });
+  server.remote.signIn = async (email) => {
+    entries++;
+    server.state.user = { id: 'u', email };
+  };
+  const session = createSession({ storage: memory(), remote: server.remote, newId: () => 'x' });
+  assert.deepEqual(await session.signUp('a@x', 'Senha#1234'), { needsConfirmation: false });
+  assert.equal(entries, 1);
+  assert.equal(session.user?.email, 'a@x');
+});
+
+test('cadastro avisa quando o projeto exige confirmar o e-mail', async () => {
+  const server = fakeAccount(fakeServer());
+  server.state.user = null;
+  server.remote.signUp = async () => ({ needsConfirmation: true });
+  server.remote.signIn = async () => {
+    throw new RemoteError('Confirme seu e-mail', false);
+  };
+  const session = createSession({ storage: memory(), remote: server.remote, newId: () => 'x' });
+  assert.deepEqual(await session.signUp('a@x', 'Senha#1234'), { needsConfirmation: true });
+  assert.equal(session.user, null);
+});
+
 test('sem internet abre a casa salva; sair da conta apaga os dados dela do aparelho', async () => {
   const storage = memory();
   const server = fakeAccount(fakeServer());
