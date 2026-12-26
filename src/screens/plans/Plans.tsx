@@ -1,15 +1,24 @@
 import { Plus } from 'lucide-react';
 import { Link } from 'react-router';
+import { shortDate } from '../../domain/dates';
 import { formatMoney } from '../../domain/money';
+import { purchases } from '../../domain/prices';
 import { Heading, Screen } from '../../ui/layout';
 import { ListTabs } from '../../ui/ListTabs';
 import { EmptyState, Tag } from '../../ui/parts';
 import { LIMIT_TAG, PLANS_PATH, planDate, planPath, usePlanReports } from '../../ui/plans';
+import { useSession } from '../../ui/session';
 import { styles } from '../../ui/styles';
 import { plural } from '../../ui/syncText';
 
 export function Plans() {
   const reports = usePlanReports();
+  const session = useSession();
+  const bought = purchases(session.store.all('prices'));
+  const done = session.store
+    .all('plans')
+    .filter((p) => !p.deletedAt && p.doneOn)
+    .sort((a, b) => b.doneOn!.localeCompare(a.doneOn!));
   return (
     <Screen
       title="Feiras planejadas"
@@ -76,6 +85,32 @@ export function Plans() {
             </li>
           ))}
         </ul>
+      )}
+      {done.length > 0 && (
+        <section aria-label="Concluídas">
+          <h2>Concluídas</h2>
+          <ul>
+            {done.map((plan) => {
+              const total = bought.find((p) => p.id === plan.purchaseId)?.total;
+              return (
+                <li key={plan.id} className="border-line border-b last:border-b-0">
+                  <Link
+                    to={planPath(plan)}
+                    data-testid="done-plan"
+                    className="flex min-h-14 flex-col justify-center wrap-anywhere"
+                  >
+                    <strong>{plan.name}</strong>
+                    <span className="text-muted text-xs">
+                      {shortDate(plan.doneOn!)}
+                      {plan.forecastCents ? ` · previsão ${formatMoney(plan.forecastCents)}` : ''}
+                      {total ? ` · compra ${formatMoney(total)}` : ''}
+                    </span>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
       )}
     </Screen>
   );

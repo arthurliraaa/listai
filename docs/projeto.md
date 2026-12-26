@@ -63,7 +63,7 @@ Na receita nova, "Colar receita copiada" separa nome, rendimento, ingredientes e
 - **Temperaturas:** no detalhe da receita, 350°F, 350 degrees F, 350F e faixas como 350-375°F ganham "(≈ 175 °C)", arredondado de 5 em 5 °C a partir de 100 °C. Um "350 F" solto, ou "2F", não é convertido. Se o texto já traz o Celsius, nada muda. O texto salvo não é alterado.
 - **Fora do escopo:** traduzir o modo de preparo e o nome da receita (exigiria um serviço de tradução e um servidor; hoje use o tradutor do navegador), gas mark e medidas imperiais britânicas (a pint britânica, por exemplo, tem 568 ml).
 
-## Feira planejada (em construção: entregas 1 a 3 de 5 feitas)
+## Feira planejada (em construção: entregas 1 a 4 de 5 feitas)
 
 ### Regras decididas
 - Várias feiras abertas ao mesmo tempo (do dia, da semana ou do mês).
@@ -88,6 +88,11 @@ Na receita nova, "Colar receita copiada" separa nome, rendimento, ingredientes e
 ### Decididas ao programar o cálculo (confirmadas em 26/12/2026)
 - **Avulso sem quantidade que uma receita já vai comprar:** não soma outra unidade.
 - **Sobra de compra não passa de uma feira para outra:** só o que já está em casa é dividido. Duas feiras que pedem 500 g de farinha, sem nada em casa, preveem um pacote cada.
+
+### Decididas ao programar a compra (confirmadas em 26/12/2026)
+- **Previsão guardada:** é a do envio para a lista (ou, sem envio, a do momento de concluir).
+- **Atualizar a lista não apaga item:** o que a feira deixou de pedir perde a anotação; se falta em casa, continua na lista.
+- **Duas feiras abertas não podem ter o mesmo nome**, porque é o nome que aparece na lista.
 
 ### Ideia central
 A feira planejada **não guarda ingredientes nem a lista de compras**. Guarda só "quais receitas (e quanto)" e "quais itens avulsos". O que falta comprar é **calculado na hora** a partir disso, da despensa e dos preços. Por isso:

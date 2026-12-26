@@ -17,6 +17,9 @@ import { plural } from '../../ui/syncText';
 import { useActions } from '../../ui/useActions';
 import { AddItem } from './AddItem';
 import { AddRecipe } from './AddRecipe';
+import { ConcludeSheet } from './ConcludeSheet';
+import { DonePlan } from './DonePlan';
+import { ListBox } from './ListBox';
 
 const scaleName = (times: number | null) => SCALES.find((s) => s.id === String(times))?.name ?? '';
 
@@ -197,7 +200,10 @@ function Contents({ report, onEdit }: { report: PlanReport; onEdit: (recipeId: s
 export function PlanDetail() {
   const { id = '' } = useParams();
   const report = usePlanReports().find((r) => r.plan.id === id);
-  const [sheet, setSheet] = useState<{ kind: 'recipe' | 'item'; recipeId?: string } | null>(null);
+  const stored = useSession().store.get('plans', id);
+  const [sheet, setSheet] = useState<{ kind: 'recipe' | 'item' | 'done'; recipeId?: string } | null>(null);
+
+  if (stored && !stored.deletedAt && stored.doneOn) return <DonePlan plan={stored} />;
 
   if (!report)
     return (
@@ -255,6 +261,7 @@ export function PlanDetail() {
         </p>
       )}
       <Forecast report={report} />
+      <ListBox report={report} />
       {takenBy.length > 0 && (
         <p className="text-muted text-[13px]">
           Considera o que {takenBy.map((n) => `"${n}"`).join(' e ')} já usa do que há em casa.
@@ -269,8 +276,12 @@ export function PlanDetail() {
       <Lines title="Comprar" lines={of('missing', 'short')} />
       <Lines title="Conferir em casa" lines={of('check')} />
       <Lines title="Já tem em casa" lines={of('have', 'free')} />
+      <button type="button" className={styles.text} onClick={() => setSheet({ kind: 'done' })}>
+        Concluir feira
+      </button>
       {sheet?.kind === 'recipe' && <AddRecipe plan={plan} initial={sheet.recipeId} onClose={close} />}
       {sheet?.kind === 'item' && <AddItem plan={plan} onClose={close} />}
+      {sheet?.kind === 'done' && <ConcludeSheet report={report} onClose={close} />}
     </Screen>
   );
 }

@@ -469,18 +469,37 @@ export function summary(lines: Line[]) {
   };
 }
 
-const SEPARATOR = '; ';
-const noteFor = (recipe: Recipe, line: Line) =>
-  [recipe.name, line.purchase?.label].filter(Boolean).join(': ').slice(0, NOTE_MAX);
+// Anotações da lista ------------------------------------------------------------------------------
+// Cada item da lista guarda "quem pediu: quanto comprar", com um pedaço para cada receita ou feira.
 
-/** Junta a anotação desta receita às de outras, trocando a anterior dela. Se não couber, as antigas saem. */
-function withNote(current: string | null, recipe: Recipe, note: string) {
-  const others = (current?.split(SEPARATOR) ?? []).filter(
-    (part) => part !== recipe.name && !part.startsWith(`${recipe.name}:`),
+const SEPARATOR = '; ';
+export const noteParts = (current: string | null) => current?.split(SEPARATOR) ?? [];
+export const isNoteOf = (part: string, name: string) => part === name || part.startsWith(`${name}:`);
+export const noteFor = (name: string, label?: string) =>
+  [name, label].filter(Boolean).join(': ').slice(0, NOTE_MAX);
+
+/** Junta os pedaços de uma anotação. Se não couber, os mais antigos saem. */
+export function joinNote(parts: string[]): string | null {
+  const out = [...parts];
+  while (out.join(SEPARATOR).length > NOTE_MAX) out.shift();
+  return out.join(SEPARATOR) || null;
+}
+
+export const dropNote = (current: string | null, name: string) =>
+  joinNote(noteParts(current).filter((part) => !isNoteOf(part, name)));
+
+/** Troca o pedaço de `name` pela anotação nova, sem mexer nos outros. */
+export const withNote = (current: string | null, name: string, note: string) =>
+  joinNote([...noteParts(current).filter((part) => !isNoteOf(part, name)), note]);
+
+/** Um item que entra direto na lista, como "em falta". */
+export function newListItem(name: string, note: string, id: string, now?: number): Item {
+  const hint = guess(name);
+  const made = createItem(
+    { name, ...(hint && { sector: hint.sector, location: hint.location }), status: 'falta' },
+    { id, now },
   );
-  const parts = [...others, note];
-  while (parts.join(SEPARATOR).length > NOTE_MAX) parts.shift();
-  return parts.join(SEPARATOR);
+  return updateItem(made, { listNote: note }, now);
 }
 
 /** Coloca na lista o que falta, anotando a receita e quanto comprar. */
@@ -493,18 +512,14 @@ export function addMissingToList(
   for (const line of toBuy(lines)) {
     // A mesma receita pode ter duas linhas do mesmo ingrediente, em medidas que não se somam.
     const existing = line.item ? (changed.get(line.item.id) ?? line.item) : null;
-    const note = noteFor(recipe, line);
+    const note = noteFor(recipe.name, line.purchase?.label);
     if (existing) {
-      const listNote = withNote(existing.listNote, recipe, note);
+      const listNote = withNote(existing.listNote, recipe.name, note);
       changed.set(existing.id, updateItem(existing, { onList: true, listNote }, now));
       continue;
     }
-    const hint = guess(line.name);
-    const made = createItem(
-      { name: line.name, ...(hint && { sector: hint.sector, location: hint.location }), status: 'falta' },
-      { id: newId(), now },
-    );
-    changed.set(made.id, updateItem(made, { listNote: note }, now));
+    const made = newListItem(line.name, note, newId(), now);
+    changed.set(made.id, made);
   }
   return [...changed.values()];
 }
@@ -515,7 +530,7 @@ export const alreadyListed = (recipe: Recipe, lines: Line[]) =>
     (line) =>
       line.item &&
       isOnList(line.item) &&
-      line.item.listNote?.split(SEPARATOR).includes(noteFor(recipe, line)),
+      noteParts(line.item.listNote).includes(noteFor(recipe.name, line.purchase?.label)),
   );
 
 /** A receita que melhor aproveita o que está perto de vencer (e ainda não venceu). */

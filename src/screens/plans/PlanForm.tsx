@@ -3,8 +3,15 @@ import { useNavigate, useParams } from 'react-router';
 import { newId } from '../../data/id';
 import { remove } from '../../domain/items';
 import { formatMoney } from '../../domain/money';
-import { PLAN_NAME_MAX, createPlan, updatePlan } from '../../domain/plans';
-import type { Plan } from '../../domain/types';
+import {
+  PLAN_NAME_MAX,
+  assertFreeName,
+  createPlan,
+  releasePlan,
+  renameInList,
+  updatePlan,
+} from '../../domain/plans';
+import type { Item, Plan } from '../../domain/types';
 import { BackLink, Heading, Screen } from '../../ui/layout';
 import { Field } from '../../ui/parts';
 import { PLANS_PATH, planPath } from '../../ui/plans';
@@ -29,12 +36,15 @@ function Form({ initial }: { initial?: Plan }) {
     try {
       const input = { name, plannedOn, limit };
       let saved: Plan;
+      let items: Item[] = [];
       if (initial) {
         const current = session.store.get('plans', initial.id);
         if (!current || current.deletedAt) throw new Error('Esta feira foi excluída por alguém da casa.');
         saved = updatePlan(current, input);
+        items = renameInList(current, saved, session.store.all('items'));
       } else saved = createPlan(input, { id: newId() });
-      if (actions.record({ plans: [saved] })) void navigate(planPath(saved), { replace: true });
+      assertFreeName(saved, session.store.all('plans'));
+      if (actions.record({ plans: [saved], items })) void navigate(planPath(saved), { replace: true });
     } catch (e) {
       setError((e as Error).message);
     }
@@ -43,7 +53,11 @@ function Form({ initial }: { initial?: Plan }) {
   function discard(plan: Plan) {
     const entries = session.store.all('planEntries').filter((e) => e.planId === plan.id && !e.deletedAt);
     const ok = actions.apply(
-      { plans: [remove(plan)], planEntries: entries.map((e) => remove(e)) },
+      {
+        plans: [remove(plan)],
+        planEntries: entries.map((e) => remove(e)),
+        items: releasePlan(plan, session.store.all('items')),
+      },
       `Feira "${plan.name}" excluída.`,
     );
     if (ok) void navigate(PLANS_PATH, { replace: true });

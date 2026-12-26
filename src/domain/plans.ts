@@ -1,20 +1,29 @@
 // Feiras planejadas. A feira guarda só o que se quer fazer (receitas e itens avulsos); o que falta comprar é
 // calculado aqui, na hora, a partir da despensa e dos preços. Funções puras.
 import { isValidDate } from './dates';
-import { NAME_MAX, stamp } from './items';
+import { NAME_MAX, alive, isOnList, stamp, updateItem } from './items';
 import { parsePrice } from './money';
+import { livePrices } from './prices';
 import {
   checkRecipe,
+  dropNote,
+  isNoteOf,
+  joinNote,
   leftAfter,
   matchItem,
+  newListItem,
+  noteFor,
+  noteParts,
   parseIngredient,
   sameName,
   summary,
+  toBuy,
   unitPurchase,
+  withNote,
   type Line,
   type Pantry,
 } from './recipes';
-import type { Ingredient, Item, Plan, PlanEntry, Recipe } from './types';
+import type { Ingredient, Item, Plan, PlanEntry, Price, Recipe } from './types';
 
 export const PLAN_NAME_MAX = 40;
 /** Meia receita, uma, o dobro ou o triplo. */
@@ -97,6 +106,13 @@ export function planItem(plan: Plan, text: string, ids: { id: string; now?: numb
   if (name.length > NAME_MAX) throw new Error(`Use no máximo ${NAME_MAX} letras no item.`);
   if (quantity !== null && quantity > QUANTITY_MAX) throw new Error('Quantidade alta demais.');
   return entry(plan, { kind: 'item', name, quantity, unit }, ids);
+}
+
+/** A anotação da lista é reconhecida pelo nome: duas feiras abertas não podem ter o mesmo. */
+export function assertFreeName(plan: Plan, plans: Plan[]) {
+  const same = (name: string) => sameName(name.replace(/;/g, ','));
+  if (plans.some((p) => p.id !== plan.id && !p.deletedAt && !p.doneOn && same(p.name) === same(plan.name)))
+    throw new Error('Já existe uma feira aberta com esse nome.');
 }
 
 // Cálculo -----------------------------------------------------------------------------------------
@@ -260,3 +276,112 @@ export function evaluatePlans(
       return { plan, lines, buying, check, cents, unpriced, limit, overdue, gone, repeated, takenBy };
     });
 }
+
+// Comprar e concluir ------------------------------------------------------------------------------
+
+/** Como a feira assina a anotação da lista (";" separa as anotações). */
+const tagOf = (plan: Plan) => plan.name.replace(/;/g, ',');
+const signed = (items: Item[], tag: string) =>
+  alive(items).filter((i) => noteParts(i.listNote).some((part) => isNoteOf(part, tag)));
+
+/** O que a feira quer na lista: um registro por item, com a anotação que ele deve ter. */
+function wanted(report: PlanReport, items: Item[]) {
+  const tag = tagOf(report.plan);
+  const out = new Map<string, { item: Item | null; name: string; labels: string[] }>();
+  for (const line of toBuy(report.lines)) {
+    // O item da linha é uma cópia já sem o estoque reservado: o que se altera é o registro de verdade.
+    const item = alive(items).find((i) => i.id === line.item?.id) ?? matchItem(items, line.name);
+    const key = item?.id ?? sameName(line.name);
+    const entry = out.get(key) ?? { item, name: line.name, labels: [] };
+    if (line.purchase?.label) entry.labels.push(line.purchase.label);
+    out.set(key, entry);
+  }
+  return [...out.values()].map((w) => ({ ...w, note: noteFor(tag, w.labels.join(' + ')) }));
+}
+
+/** none: nada desta feira está na lista; current: a lista bate com a feira; outdated: a feira mudou. */
+export type ListState = 'none' | 'current' | 'outdated';
+
+export function listState(report: PlanReport, items: Item[]): ListState {
+  const listed = signed(items, tagOf(report.plan)).filter(isOnList);
+  if (!listed.length) return 'none';
+  const want = wanted(report, items);
+  const complete = want.every(
+    (w) => w.item && isOnList(w.item) && noteParts(w.item.listNote).includes(w.note),
+  );
+  const extra = listed.some((i) => !want.some((w) => w.item?.id === i.id));
+  return complete && !extra ? 'current' : 'outdated';
+}
+
+/** Tira a anotação da feira. O que só estava na lista por causa dela (e não está no carrinho) sai. */
+function release(item: Item, tag: string, now?: number) {
+  const listNote = dropNote(item.listNote, tag);
+  const leaves = !listNote && item.status === 'tem' && !item.checked;
+  return updateItem(item, { listNote, ...(leaves && { onList: false }) }, now);
+}
+
+export const releasePlan = (plan: Plan, items: Item[], now?: number) =>
+  signed(items, tagOf(plan)).map((item) => release(item, tagOf(plan), now));
+
+export function renameInList(before: Plan, after: Plan, items: Item[], now?: number): Item[] {
+  const from = tagOf(before);
+  const to = tagOf(after);
+  if (from === to) return [];
+  return signed(items, from).map((item) => {
+    const parts = noteParts(item.listNote).map((part) =>
+      isNoteOf(part, from) ? `${to}${part.slice(from.length)}` : part,
+    );
+    return updateItem(item, { listNote: joinNote(parts) }, now);
+  });
+}
+
+/**
+ * Envia (ou atualiza) a feira na lista do dia a dia. `stale` são os itens que ela deixou de pedir.
+ * A previsão é guardada aqui porque, depois da compra, o que faltava já não dá para calcular.
+ */
+export function sendPlan(
+  report: PlanReport,
+  items: Item[],
+  prices: Price[],
+  { newId, now }: { newId: () => string; now?: number },
+): { items: Item[]; plan: Plan; stale: string[] } {
+  const { plan, cents } = report;
+  const tag = tagOf(plan);
+  const want = wanted(report, items);
+  const changed = want.map(({ item, name, note }) =>
+    item
+      ? updateItem(item, { onList: true, listNote: withNote(item.listNote, tag, note) }, now)
+      : newListItem(name, note, newId(), now),
+  );
+  const stale = signed(items, tag).filter((i) => !want.some((w) => w.item?.id === i.id));
+  // Se algo foi comprado desde o último envio, o que falta agora é só o resto: fica a previsão antiga.
+  const bought = livePrices(prices).some((p) => p.kind === 'bought' && p.changedAt > plan.changedAt);
+  return {
+    items: [...changed, ...stale.map((i) => release(i, tag, now))],
+    plan: {
+      ...plan,
+      forecastCents: bought && plan.forecastCents !== null ? plan.forecastCents : cents,
+      changedAt: stamp(plan.changedAt, now),
+    },
+    stale: stale.map((i) => i.name),
+  };
+}
+
+export const concludePlan = (
+  { plan, cents }: Pick<PlanReport, 'plan' | 'cents'>,
+  purchaseId: string | null,
+  { today, now }: { today: string; now?: number },
+): Plan => ({
+  ...plan,
+  doneOn: today,
+  purchaseId,
+  forecastCents: plan.forecastCents ?? cents,
+  changedAt: stamp(plan.changedAt, now),
+});
+
+export const reopenPlan = (plan: Plan, now?: number): Plan => ({
+  ...plan,
+  doneOn: null,
+  purchaseId: null,
+  changedAt: stamp(plan.changedAt, now),
+});

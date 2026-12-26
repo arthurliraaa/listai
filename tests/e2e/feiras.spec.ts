@@ -99,6 +99,50 @@ test('duas feiras dividem o que há em casa, somam avulsos e acompanham mudança
   expect(errors).toEqual([]);
 });
 
+test('comprar uma feira: enviar, atualizar, finalizar, concluir e reabrir', async ({ page }) => {
+  const errors = watchErrors(page);
+  await setup(page);
+  await newPlan(page, 'Antes', inDays(3));
+  await addRecipe(page, 'Pão caseiro');
+  await newPlan(page, 'Depois', inDays(20));
+  await addRecipe(page, 'Pão caseiro');
+  await addItem(page, 'café');
+
+  await page.getByRole('button', { name: 'Enviar para a lista' }).click();
+  await expect(page.getByRole('link', { name: 'Já está na lista. Ver a lista' })).toBeVisible();
+
+  // Tirar o avulso deixa a lista velha; atualizar arruma.
+  await page.getByRole('button', { name: 'Tirar Café da feira' }).click();
+  await expect(page.getByText('a lista está desatualizada')).toBeVisible();
+  await shot(page, 'feira-desatualizada');
+  await page.getByRole('button', { name: 'Atualizar a lista' }).click();
+  await expect(page.getByRole('link', { name: 'Já está na lista. Ver a lista' })).toBeVisible();
+
+  await page.getByRole('link', { name: 'Já está na lista. Ver a lista' }).click();
+  const row = page.getByTestId('list-row').filter({ hasText: 'Farinha de trigo' });
+  await expect(row).toContainText('Depois: 500 g');
+  await row.getByRole('checkbox').check();
+  await page.getByRole('button', { name: /^Finalizar compra/ }).click();
+
+  await page.getByRole('button', { name: 'Planejadas' }).click();
+  await page.getByTestId('plan-card').filter({ hasText: 'Depois' }).click();
+  await expect(page.getByRole('region', { name: 'Já tem em casa' })).toContainText('Farinha de trigo');
+  await page.getByRole('button', { name: 'Concluir feira' }).click();
+  const sheet = page.getByRole('dialog', { name: 'Concluir feira' });
+  await shot(page, 'painel-concluir');
+  await sheet.getByRole('button', { name: 'Concluir feira' }).click();
+  await expect(page.getByText(/^Concluída em/)).toBeVisible();
+  await page.getByRole('link', { name: 'Voltar às feiras' }).click();
+  await expect(page.getByTestId('plan-card')).toHaveCount(1);
+  await expect(page.getByTestId('done-plan')).toContainText('Depois');
+  await shot(page, 'feiras-concluidas');
+  await page.getByTestId('done-plan').click();
+  await page.getByRole('button', { name: 'Reabrir feira' }).click();
+  await expect(page.getByRole('button', { name: 'Concluir feira' })).toBeVisible();
+
+  expect(errors).toEqual([]);
+});
+
 test('limite inválido avisa e a aba Lista continua marcada nas planejadas', async ({ page }) => {
   await page.goto('/lista/feiras/nova');
   await page.getByLabel('Nome da feira').fill('Hoje');
