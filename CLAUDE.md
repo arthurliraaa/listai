@@ -20,4 +20,4 @@ PWA de despensa e feira. TypeScript estrito, React 19, React Router, Tailwind CS
 - Carrinho e feiras são registros de preço (`kind`: `seen`, `cart`, `bought`); as mudanças passam por `domain/shopping.ts`.
 - `zxing-wasm` fica com a versão exata pedida por `barcode-detector` (há teste). O motor `.wasm` é servido pelo app.
 - Novo endereço externo: liberar na política de segurança de `vercel.json` (os testes E2E do leitor a aplicam).
-- Antes de concluir: `npm run check`; se mexeu na interface, `npm run test:e2e`; se mexeu no banco, `npm run test:db`.
+- Antes de concluir: `npm run check`; se mexeu na interface, `npm run test:e2e`; se mexeu no banco, `npm run test:db` e, depois de rodar a migração num projeto real, `npm run test:isolamento`.

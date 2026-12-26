@@ -15,7 +15,7 @@ export default defineConfig(
     rules: { eqeqeq: ['error', 'smart'] },
   },
   {
-    files: ['tests/**/*.ts', 'supabase/**/*.js', '*.config.{js,ts}'],
+    files: ['tests/**/*.ts', 'supabase/**/*.{js,mjs}', '*.config.{js,ts}'],
     languageOptions: { globals: { ...globals.node, ...globals.browser } },
   },
 );

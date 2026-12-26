@@ -57,6 +57,7 @@ Para ver no celular, conecte-o à mesma rede Wi-Fi e abra o endereço "Network" 
 | `npm run check` | lint, formatação, tipos e testes unitários |
 | `npm run test:e2e` | uso real no Google Chrome, em tela de celular, com Supabase simulado |
 | `npm run test:db` | migrações e regras de acesso em um PostgreSQL temporário (Podman ou Docker) |
+| `npm run test:isolamento` | no projeto Supabase **real** (`.env.local`): visitante sem login e uma segunda conta tentam ler e alterar a casa de outra pessoa. Pede e-mail e senha de duas contas no terminal |
 
 ## Pastas
 

@@ -22,6 +22,18 @@ Sem estes passos o app funciona apenas no aparelho.
 
 Ao publicar o app, atualize o *Site URL* e o *Redirect URLs* com o endereço publicado (incluindo `/casa`) e cadastre as duas variáveis no serviço de hospedagem.
 
+## Conferir a segurança (antes de convidar alguém)
+
+Crie uma segunda conta pelo painel (*Authentication → Users → Add user*, marcando *Auto Confirm User*) e rode:
+
+```bash
+npm run test:isolamento
+```
+
+O teste entra com as duas contas e tenta ler e alterar a casa da outra. O resultado esperado é **0 falharam**. Sem conta, `npm run test:isolamento -- --so-anonimo` confere só o que um visitante consegue. Repita depois de qualquer migração nova.
+
+Última execução: 26/12/2026, 13 de 13 como visitante e 36 de 36 com duas contas.
+
 ## Pontos a conferir
 
 - O plano gratuito costuma pausar projetos sem uso por cerca de uma semana. Confira a regra atual no site.
