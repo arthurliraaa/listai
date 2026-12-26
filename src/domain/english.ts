@@ -20,7 +20,12 @@ const keep =
  * do app (240 ml), a diferença é de 1,4%. Pinch, can, clove etc. só trocam de nome.
  */
 export const ENGLISH_UNITS: [string, (quantity: number) => Measure, boolean][] = [
-  [String.raw`(?:fl\.?\s*oz|fluid\s+ounces?)`, (q) => milliliters(q * 29.5735), true],
+  [String.raw`(?:fl\.?\s*oz|fluid\s+ounces?|on[çc]as?\s+fluidas?)`, (q) => milliliters(q * 29.5735), true],
+  // Como o navegador traduz a página: "libras", "onças", "bastão de manteiga", "contagem".
+  [String.raw`on[çc]as?`, (q) => grams(q * 28.3495), true],
+  [String.raw`libras?`, (q) => grams(q * 453.592), true],
+  [String.raw`(?:bast(?:ão|ões)|tabletes?)(?=\s+de\s+manteiga)`, (q) => grams(q * 113.4), true],
+  [String.raw`contage(?:m|ns)`, keep('un'), false],
   [String.raw`(?:tbsp|tbs|tbl|tablespoons?)`, keep('colher de sopa'), true],
   [String.raw`(?:tsp|teaspoons?)`, keep('colher de chá'), true],
   [String.raw`cups?`, keep('xícara'), true],

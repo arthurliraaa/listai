@@ -181,6 +181,9 @@ export function parseAmountText(text: string): number | null {
   throw new Error(`Quantidade inválida: "${value}". Use um número, como 2, 1,5 ou 1/2.`);
 }
 
+const PREPARATION =
+  /,\s*(?:(?:descascad|picad|cortad|ralad|fatiad|derretid|amolecid|peneirad|batid|amassad|moíd)[oa]s?|sem (?:caroços?|sementes?|casca)|em (?:cubos|fatias|rodelas|pedaços))(?!\p{L}).*$/iu;
+
 /** "2 xícaras de farinha de trigo" vira quantidade 2, medida xícara e nome "Farinha de trigo". */
 export function parseIngredient(line: string): Ingredient {
   let rest = clean(line.replace(/^\s*[-•*·]\s*/, ''));
@@ -239,6 +242,8 @@ export function parseIngredient(line: string): Ingredient {
   const name = rest
     .replace(/^(?:de|da|do|of)\s+/i, '')
     .replace(/\s*\([^()]*\)\s*$/, '')
+    // "maçãs, descascadas e sem caroço": o preparo não muda o que comprar.
+    .replace(PREPARATION, '')
     .replace(/[.;,]+$/, '')
     .trim();
   // Nome em inglês conhecido vira o do mercado daqui; o resto fica como foi escrito.

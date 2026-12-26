@@ -182,3 +182,29 @@ test('só a lista: observação longa entre parênteses não faz o item sumir', 
   const r = read('2 eggs', 'turbinado sugar (optional - for the top of the crust)');
   assert.equal(r.ingredients.length, 2);
 });
+
+// A mesma torta depois de usar o "Traduzir" do navegador do celular.
+test('receita traduzida pelo navegador: libras, onças e observações de preparo', () => {
+  const r = read(
+    '▢2,25 libras de maçãs, descascadas e sem caroço (uma mistura de azedas e doces)',
+    '▢8 onças de queijo cremoso, amolecido',
+    '▢4 onças fluidas de leite',
+    '▢1 bastão de manteiga, derretida',
+    '▢1 contagem de ovo (para pincelar)',
+    '▢1 colher de sopa de água (para pincelar o ovo)',
+    '▢2 colheres de sopa de cidra de maçã (opcional)',
+    '▢Açúcar turbinado (opcional - para a crosta)',
+    '▢2 xícaras de queijo (parmesão)',
+  );
+  assert.deepEqual(full(r), [
+    '1020 g Maçãs',
+    '225 g Queijo cremoso',
+    '120 ml Leite',
+    '115 g Manteiga',
+    '1 un Ovo',
+    '1 colher de sopa Água',
+    '2 colher de sopa Cidra de maçã',
+    'Açúcar turbinado',
+    '2 xícara Queijo',
+  ]);
+});
