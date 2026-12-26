@@ -368,6 +368,32 @@ function planPurchase(
   return { label: short ? formatAmount(short) : '', cents: null };
 }
 
+/** Quanto sobra do item, na unidade dele, depois de usar o que a linha pede. null se não dá para medir. */
+export function leftAfter(line: Line, item: Item, pantry: Pantry): number | null {
+  const stock = stockOf(item);
+  if (!line.need || !stock) return null;
+  const own = pricesFor(pantry.prices, { id: item.id, name: item.name }, pantry.items);
+  const pack = packageOf(own, byId(pantry.products), pantry.marketId);
+  const used = express(line.need, stock, densityOf(line.name), pack);
+  // "used" está em gramas, ml ou contagem; volta para a unidade em que o item é guardado.
+  return used === null ? null : item.quantity! - used / amountOf(1, item.unit ?? 'un')!.value;
+}
+
+/** "Comprar uma unidade": a embalagem que se costuma levar, ou uma unidade ao último preço por unidade. */
+export function unitPurchase(name: string, count: number, pantry: Pantry): Purchase {
+  const { items, prices, marketId } = pantry;
+  const products = byId(pantry.products);
+  const item = matchItem(items, name);
+  const own = pricesFor(prices, { id: item?.id ?? null, name: item?.name ?? name }, items);
+  const pack = packageOf(own, products, marketId);
+  if (pack?.price) return { label: `${count} × ${pack.label}`, cents: pack.price.cents * count };
+  const price = reference(own, { marketId, brand: item?.brand, products });
+  return {
+    label: formatAmount({ dim: 'count', value: count, unit: 'un' }),
+    cents: price?.per === 'un' ? price.cents * count : null,
+  };
+}
+
 /** Compara cada ingrediente com o que há em casa. O mesmo ingrediente citado duas vezes é somado. */
 export function checkRecipe(recipe: Recipe, factor: number, pantry: Pantry): Line[] {
   const { items, prices, today, marketId } = pantry;
@@ -519,7 +545,6 @@ export function cookRecipe(
   pantry: Pantry,
   { newId, now }: { newId: () => string; now?: number },
 ): { items: Item[]; events: StockEvent[]; untouched: string[] } {
-  const products = byId(pantry.products);
   const changed = new Map<string, Item>();
   const events: StockEvent[] = [];
   const untouched: string[] = [];
@@ -528,19 +553,12 @@ export function cookRecipe(
     if (line.state === 'free') continue;
     const item = line.item && (changed.get(line.item.id) ?? line.item);
     if (!item || item.status === 'falta') continue;
-    const stock = stockOf(item);
-    const own = pricesFor(pantry.prices, { id: item.id, name: item.name }, pantry.items);
-    const used =
-      line.need && stock
-        ? express(line.need, stock, densityOf(line.name), packageOf(own, products, pantry.marketId))
-        : null;
-    if (!stock || used === null) {
+    const rest = leftAfter(line, item, pantry);
+    if (rest === null) {
       untouched.push(item.name);
       continue;
     }
-    // "used" está em gramas, ml ou contagem; volta para a unidade em que o item é guardado.
-    const factor = amountOf(1, item.unit ?? 'un')!.value;
-    const left = Math.round((item.quantity! - used / factor) * 100) / 100;
+    const left = Math.round(rest * 100) / 100;
     const next = left <= 0 ? setStatus(item, 'falta', now) : updateItem(item, { quantity: left }, now);
     changed.set(item.id, next);
     events.push(createEvent(item, 'used', { id: newId(), today: pantry.today, now }));
