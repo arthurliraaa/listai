@@ -15,7 +15,7 @@ Sem estes passos o app funciona apenas no aparelho.
    - defina a senha mínima de 8 caracteres;
    - decida sobre **Confirm email**. O envio de e-mail incluído no Supabase é bastante limitado (poucas mensagens e, em projetos novos, apenas para endereços da própria equipe). Para a confirmação funcionar para a família, configure um SMTP próprio. Para um primeiro teste, é possível desligar a confirmação, sabendo que então qualquer pessoa pode criar conta com qualquer e-mail (ela continua sem acesso à sua casa sem um convite).
    - **Senha:** o projeto novo exige letra minúscula, maiúscula, número e símbolo, além do mínimo de caracteres (opção *Password requirements*). O app explica isso ao criar a conta.
-   - **Confirm email desligado:** na tela *Sign In / Providers → User Signups*, desligar essa opção deixa a pessoa **entrar sem confirmar o e-mail**, mas o cadastro continua sem devolver a sessão. Por isso o app tenta entrar logo depois de criar a conta. Se o projeto exigir confirmação, o app avisa que enviou o link.
+   - **Confirm email desligado** (a mudança pode demorar a valer: no teste de 26/12/2026 levou bem mais de um minuto): na tela *Sign In / Providers → User Signups*, desligar essa opção deixa a pessoa **entrar sem confirmar o e-mail**, mas o cadastro continua sem devolver a sessão. Por isso o app tenta entrar logo depois de criar a conta. Se o projeto exigir confirmação, o app avisa que enviou o link.
 5. Copie `.env.example` para `.env.local` e preencha `VITE_SUPABASE_URL` e `VITE_SUPABASE_ANON_KEY` com a *Project URL* e a chave pública (*anon* ou *publishable*) de **Project Settings → API**. **Nunca** use a chave `service_role` ou *secret*.
 6. Pare e inicie de novo o `npm run dev`.
 7. No app, abra **Casa**, crie a conta, crie a casa e envie o convite.
@@ -38,6 +38,6 @@ O teste entra com as duas contas e tenta ler e alterar a casa da outra. O result
 
 - O plano gratuito costuma pausar projetos sem uso por cerca de uma semana. Confira a regra atual no site.
 - O convite vale por 7 dias e permite a entrada de quem tiver o link. Cada casa aceita até 20 pessoas.
-- **Antes de convidar a família:** o envio de e-mail gratuito do Supabase só entrega para endereços da própria equipe e tem limite por hora. Para a confirmação de e-mail e a recuperação de senha funcionarem para outras pessoas, configure um envio próprio (SMTP).
+- **Envio de e-mail:** com *Confirm email* desligado, qualquer pessoa cria a conta e entra na hora, mesmo com e-mail fora da equipe (testado em 26/12/2026). O envio gratuito do Supabase só entrega para endereços da equipe e tem limite por hora, então um envio próprio (SMTP) só é necessário quando o app ganhar recuperação de senha ou quando for preciso confirmar e-mails.
 - Para criar contas de teste sem e-mail: *Authentication → Users → Add user*, marcando *Auto Confirm User*.
 - A recuperação de senha pelo app ainda não existe; por enquanto, use o painel do Supabase.

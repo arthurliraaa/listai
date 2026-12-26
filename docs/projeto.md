@@ -10,13 +10,14 @@ Controlar a feira de uma casa pelo celular: o que há em casa, o que falta, quan
 - Compras na Paraíba, em mercados físicos e lojas online.
 - Três situações na despensa (Tem, Acabando, Falta). Quantidade e validade são opcionais.
 - TypeScript, React, Vite, Tailwind CSS e Supabase (lista completa no README).
+- No ar em <https://listai-pi.vercel.app> (Vercel), com banco e login no Supabase (região de São Paulo). `listai.vercel.app` já pertence a outro projeto, por isso o sufixo.
 - Visual orgânico e minimalista, com tema claro e escuro. Desenhos das telas: <https://claude.ai/artifact/Y55xSmmYtZeUoR9Q1T3kwD>
 
 ## Fases
 
 | Fase | Entrega | Situação |
 |---|---|---|
-| 1 | Casa compartilhada, despensa, setores, lista, cadastro manual, validade e desperdício | Feita; falta ligar a um Supabase real |
+| 1 | Casa compartilhada, despensa, setores, lista, cadastro manual, validade e desperdício | Feita; no ar com Supabase real e usada no celular (26/12/2026) |
 | 2 | Leitor de código de barras, modo mercado, mercados, preços, histórico e previsão da feira | Feita; falta testar em celulares no mercado |
 | 3 | Receitas salvas, conversões de medidas e envio do que falta para a lista | Feita; falta testar com receitas da casa |
 | Feira planejada | Várias feiras ao mesmo tempo, com receitas e itens avulsos, previsão e limite | Planejada e decisões confirmadas em 26/12/2026; telas desenhadas no Figma, faltam E e F |
