@@ -91,7 +91,8 @@ test('compartilhar a casa: conta, convite, sincronização e saída', async ({ b
   await ana.getByRole('textbox', { name: 'Adicionar à lista' }).fill('Leite');
   await ana.getByRole('button', { name: 'Adicionar', exact: true }).click();
   await openTab(ana, 'Início');
-  await sees(ana, 'Sem conexão');
+  // Se a queda pega uma busca no meio, o Supabase tenta de novo por ~7 s antes de desistir.
+  await expect(ana.getByText('Sem conexão').first()).toBeVisible({ timeout: 15_000 });
   expect(server.names()).not.toContain('Leite');
   await ana.reload();
   await openTab(ana, 'Lista');
