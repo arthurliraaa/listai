@@ -6,6 +6,7 @@ import { monthSummary } from '../domain/events';
 import { alive, counts, expiryAlerts, expiryInfo, findByName } from '../domain/items';
 import { formatMoney } from '../domain/money';
 import { suggestRecipe } from '../domain/recipes';
+import { monthlySpending } from '../domain/spending';
 import { Blob } from '../ui/Art';
 import { useForecast } from '../ui/ForecastCard';
 import { recipePath, usePantry } from '../ui/recipes';
@@ -35,6 +36,7 @@ export function Home() {
   const missing = SUGGESTIONS.filter((name) => !findByName(items, name));
   const notice = session.household ? SYNC_TEXT[session.syncStatus] : undefined;
   const { total: amount } = useForecast();
+  const spent = monthlySpending(session.store.all('prices'), today, 1)[0]!.cents;
   const recipe = suggestRecipe(session.store.all('recipes'), usePantry());
 
   const quick = missing.length > 0 && alive(items).length < 6 && (
@@ -178,6 +180,10 @@ export function Home() {
             <Link to="/despensa" className={row}>
               <strong>Na despensa</strong>
               <span className="text-muted">{plural(total.total, 'item', 'itens')}</span>
+            </Link>
+            <Link to="/gastos" className={row}>
+              <strong>Gastos em {monthName(today)}</strong>
+              <span className="text-muted">{spent ? formatMoney(spent) : 'ver meses'}</span>
             </Link>
             <Link to="/precos" className={row}>
               <strong>Preços e mercados</strong>

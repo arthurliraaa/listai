@@ -20,6 +20,7 @@ import { RecipeDetail } from './screens/recipes/RecipeDetail';
 import { EditRecipe, NewRecipe } from './screens/recipes/RecipeForm';
 import { Recipes } from './screens/recipes/Recipes';
 import { ShoppingList } from './screens/ShoppingList';
+import { Spending } from './screens/Spending';
 import { SessionContext } from './ui/session';
 import { useToast } from './ui/toastContext';
 import { ToastProvider } from './ui/ToastProvider';
@@ -78,6 +79,7 @@ export function App({ session }: { session: Session }) {
               <Route path="/carrinho" element={<Cart />} />
               <Route path="/anotar" element={<Annotate />} />
               <Route path="/precos" element={<Prices />} />
+              <Route path="/gastos" element={<Spending />} />
               <Route path="/mercados" element={<Markets />} />
               <Route path="/receitas" element={<Recipes />} />
               <Route path="/receitas/nova" element={<NewRecipe />} />
