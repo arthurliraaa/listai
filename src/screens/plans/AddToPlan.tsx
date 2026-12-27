@@ -59,7 +59,7 @@ export function AddToPlan({
                 >
                   <span className="flex min-w-0 flex-col wrap-anywhere">
                     <strong>{p.name}</strong>
-                    <span className="text-muted text-xs">{planDate(p)}</span>
+                    <span className="text-muted text-sm">{planDate(p)}</span>
                   </span>
                   {has(p.id) && <Tag tone="honey">Já tem esta receita</Tag>}
                 </button>

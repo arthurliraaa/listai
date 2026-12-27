@@ -137,14 +137,36 @@ export function removeFromCart(price: Price, items: Item[], prices: Price[], now
   };
 }
 
+const finishing = (items: Item[], prices: Price[]) => {
+  const inCart = new Set(cartOf(livePrices(prices)).map((p) => p.itemId));
+  return alive(items).filter((i) => inCart.has(i.id) || (i.checked && isOnList(i)));
+};
+
+/** Itens desta compra que ainda tinham quantidade ou validade em casa: perguntar antes de somar. */
+export function leftovers(items: Item[], prices: Price[]) {
+  const counted = new Set(cartOf(livePrices(prices)).map((p) => p.itemId));
+  return finishing(items, prices).filter(
+    (i) => i.expiresOn !== null || (i.quantity !== null && counted.has(i.id)),
+  );
+}
+
+/** Soma o que havia com o que foi comprado. null: medidas que não se comparam (fica para conferir). */
+function together(old: Item, quantity: number | null, unit: Item['unit']) {
+  if (old.quantity === null) return { quantity, unit };
+  const factor = old.unit === unit ? 1 : old.unit === 'g' && unit === 'kg' ? 0.001 : null;
+  if (quantity === null || factor === null) return { quantity: null, unit: null };
+  return { quantity: Math.round((old.quantity * factor + quantity) * 1000) / 1000, unit };
+}
+
 /**
  * Finaliza a feira: o que está marcado (ou no carrinho) volta para casa, com a quantidade e a
- * validade informadas, e os preços do carrinho viram compra.
+ * validade informadas, e os preços do carrinho viram compra. `keep` são os itens que a pessoa confirmou que
+ * ainda tinha em casa: a quantidade soma e vale a validade mais próxima.
  */
 export function finishShopping(
   items: Item[],
   prices: Price[],
-  { purchaseId, today, now }: { purchaseId: string; today: string; now?: number },
+  { purchaseId, today, now, keep }: { purchaseId: string; today: string; now?: number; keep?: Set<string> },
 ): Changes & { items: Item[]; prices: Price[] } {
   const cart = cartOf(livePrices(prices));
   const inCart = new Set(cart.map((p) => p.itemId));
@@ -153,13 +175,20 @@ export function finishShopping(
   );
   const stored = finishPurchase(marked, now).map((item) => {
     const lines = cart.filter((p) => p.itemId === item.id);
-    if (!lines.length) return item;
+    const old = keep?.has(item.id) ? items.find((i) => i.id === item.id)! : null;
+    // Sem quantidade comprada não há como somar: fica "Tem" sem quantidade, com a validade antiga.
+    if (!lines.length) return old ? updateItem(item, { expiresOn: old.expiresOn }, now) : item;
     const sameUnit = lines.every((p) => p.per === lines[0]!.per);
     const quantity = sameUnit
       ? Math.round(lines.reduce((total, p) => total + p.quantity, 0) * 1000) / 1000
       : null;
-    const dates = lines.flatMap((p) => p.expiresOn ?? []).sort();
-    return updateItem(item, { quantity, unit: lines[0]!.per, expiresOn: dates[0] ?? null }, now);
+    const bought = { quantity, unit: lines[0]!.per };
+    const dates = [...lines.map((p) => p.expiresOn), old?.expiresOn].flatMap((d) => d ?? []).sort();
+    return updateItem(
+      item,
+      { ...(old ? together(old, quantity, bought.unit) : bought), expiresOn: dates[0] ?? null },
+      now,
+    );
   });
   return {
     items: stored,

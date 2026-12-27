@@ -6,6 +6,7 @@ import { alive, counts, filterItems } from '../domain/items';
 import { LOCATION_IDS, LOCATION_NAMES } from '../domain/sectors';
 import { Blob } from '../ui/Art';
 import { Heading, Screen } from '../ui/layout';
+import { StarterPicker } from '../ui/StarterPicker';
 import { Chip, EmptyState, ItemTag, itemPath, itemSummary } from '../ui/parts';
 import { useSession } from '../ui/session';
 import { styles } from '../ui/styles';
@@ -36,12 +37,6 @@ export function Pantry() {
     );
   }
 
-  const statusChip = (id: string, label: string) => (
-    <Chip pressed={status === id} onClick={() => set('status', status === id ? '' : id)}>
-      {label}
-    </Chip>
-  );
-
   return (
     <Screen
       title="Despensa"
@@ -60,6 +55,7 @@ export function Pantry() {
           <Link to="/novo" className={styles.primary}>
             Adicionar
           </Link>
+          <StarterPicker />
         </EmptyState>
       ) : (
         <>
@@ -72,6 +68,9 @@ export function Pantry() {
             onChange={(e) => set('q', e.target.value)}
           />
           <div className="-m-0.5 flex gap-2 overflow-x-auto p-0.5 [scrollbar-width:none]">
+            <Chip pressed={status !== ''} onClick={() => set('status', status ? '' : 'repor')}>
+              {`Repor · ${total.acabando + total.falta}`}
+            </Chip>
             <Chip pressed={!location} onClick={() => set('local', '')}>
               Tudo
             </Chip>
@@ -80,11 +79,6 @@ export function Pantry() {
                 {LOCATION_NAMES[id]}
               </Chip>
             ))}
-          </div>
-          <div className="-m-0.5 flex gap-2 overflow-x-auto p-0.5 [scrollbar-width:none]">
-            {statusChip('repor', `Repor · ${total.acabando + total.falta}`)}
-            {statusChip('acabando', `Acabando · ${total.acabando}`)}
-            {statusChip('falta', `Falta · ${total.falta}`)}
           </div>
           <div className="grid grid-cols-2 gap-3 max-[340px]:grid-cols-1">
             {list.map((item) => (
@@ -99,7 +93,7 @@ export function Pantry() {
                   <ItemTag item={item} today={today} />
                 </span>
                 <strong>{item.name}</strong>
-                <span className="text-muted text-[13px]">{itemSummary(item)}</span>
+                <span className="text-muted text-sm">{itemSummary(item)}</span>
               </Link>
             ))}
             {!list.length && <p className="text-muted col-span-full">Nada encontrado com esses filtros.</p>}

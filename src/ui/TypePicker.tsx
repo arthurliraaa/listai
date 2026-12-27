@@ -115,7 +115,7 @@ export function TypePicker({ onPick }: { onPick: (name: string) => void }) {
                 <Art name={artFor(option)} size={42} />
                 <span className="flex min-w-0 flex-col wrap-anywhere">
                   <strong>{option.name}</strong>
-                  <span className="text-muted text-xs">
+                  <span className="text-muted text-sm">
                     {[
                       option.onList ? 'na lista' : '',
                       last ? `${priceLabel(last)} · ${when(last, nameOf)}` : '',

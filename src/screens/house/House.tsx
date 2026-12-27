@@ -1,16 +1,19 @@
 import { useState } from 'react';
+import { useLocation } from 'react-router';
 import { BackLink, Heading, Screen } from '../../ui/layout';
 import { Segmented } from '../../ui/parts';
 import { useSession } from '../../ui/session';
 import { styles } from '../../ui/styles';
 import { plural } from '../../ui/syncText';
-import { THEMES, getTheme, setTheme } from '../../ui/theme';
+import { SIZES, THEMES, getSize, getTheme, setSize, setTheme } from '../../ui/theme';
 import { Account } from './Account';
 import { Members } from './Members';
+import { NewPassword } from './NewPassword';
 import { Setup } from './Setup';
 
 function Appearance() {
   const [theme, setCurrent] = useState(getTheme);
+  const [size, setCurrentSize] = useState(getSize);
   return (
     <div className="flex flex-col gap-1.5">
       <span className={styles.label}>Aparência</span>
@@ -23,6 +26,16 @@ function Appearance() {
           setCurrent(next);
         }}
       />
+      <span className={`${styles.label} pt-1.5`}>Letras</span>
+      <Segmented
+        label="Letras"
+        options={SIZES}
+        value={size}
+        onChange={(next) => {
+          setSize(next);
+          setCurrentSize(next);
+        }}
+      />
     </div>
   );
 }
@@ -30,6 +43,7 @@ function Appearance() {
 export function House() {
   const session = useSession();
   const { user, household } = session;
+  const { pathname } = useLocation();
   const title = household?.name ?? 'Casa';
 
   return (
@@ -46,7 +60,9 @@ export function House() {
         </>
       }
     >
-      {!session.cloud ? (
+      {session.cloud && pathname === '/casa/nova-senha' ? (
+        <NewPassword />
+      ) : !session.cloud ? (
         <div className={`${styles.card} flex flex-col gap-2.5`}>
           <h2>Dados neste aparelho</h2>
           <p className="text-muted">

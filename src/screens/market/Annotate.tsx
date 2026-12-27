@@ -25,7 +25,7 @@ function LastByMarket({ name }: { name: string }) {
   if (!rows.length) return null;
   return (
     <section>
-      <h2 className="text-muted text-[15px]! font-semibold">Último preço em cada mercado</h2>
+      <h2 className="text-muted text-base! font-semibold">Último preço em cada mercado</h2>
       <ul className="text-sm">
         {rows.map(({ market, last }) => (
           <li

@@ -2,8 +2,10 @@ import { useState } from 'react';
 import { savedInvite } from '../../data/invite';
 import { Segmented } from '../../ui/parts';
 import { useSession } from '../../ui/session';
+import { styles } from '../../ui/styles';
 import { useToast } from '../../ui/toastContext';
-import { CardForm, TextField } from './common';
+import { CardForm, ErrorText, TextField } from './common';
+import { useTask } from './useTask';
 
 const MODES = [
   { id: 'entrar', name: 'Entrar' },
@@ -18,6 +20,14 @@ export function Account() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const creating = mode === 'criar';
+
+  const forgot = useTask();
+
+  async function sendLink() {
+    if (!email.trim()) throw new Error('Escreva seu e-mail no campo acima e toque de novo.');
+    await session.requestPasswordReset(email.trim());
+    toast(`Se houver conta com ${email.trim()}, enviamos um link para criar outra senha.`);
+  }
 
   async function submit() {
     if (!email.trim() || !password) throw new Error('Preencha o e-mail e a senha.');
@@ -56,12 +66,23 @@ export function Account() {
           onChange={(e) => setPassword(e.target.value)}
         />
         {creating && (
-          <p className="text-muted px-1.5 text-[13px]">
+          <p className="text-muted px-1.5 text-sm">
             Mínimo de 8 caracteres, com letra minúscula, letra maiúscula, número e símbolo (por exemplo ! ou
             @).
           </p>
         )}
       </CardForm>
+      {!creating && (
+        <button
+          type="button"
+          disabled={forgot.busy}
+          className={styles.text}
+          onClick={() => void forgot.run(sendLink)}
+        >
+          Esqueci a senha
+        </button>
+      )}
+      <ErrorText message={forgot.error} />
     </>
   );
 }

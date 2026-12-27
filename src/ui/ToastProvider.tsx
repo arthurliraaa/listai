@@ -26,7 +26,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       {children}
       <div
         aria-live="polite"
-        className="pointer-events-none fixed inset-x-0 bottom-[calc(env(safe-area-inset-bottom,0px)+96px)] z-20 flex justify-center px-4"
+        className="pointer-events-none fixed inset-x-0 bottom-[calc(var(--dock,96px)+8px)] z-20 flex justify-center px-4"
       >
         {toast && (
           // Aviso sem botão deixa o toque passar para o que está embaixo.

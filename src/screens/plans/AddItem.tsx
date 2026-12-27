@@ -63,7 +63,7 @@ export function AddItem({ plan, onClose }: { plan: Plan; onClose: () => void }) 
             ))}
           </div>
         )}
-        <p className="text-muted text-[13px]">
+        <p className="text-muted text-sm">
           Sem quantidade, conta como comprar 1 unidade, mesmo que já tenha em casa.
         </p>
         {error && (

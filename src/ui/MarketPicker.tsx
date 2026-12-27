@@ -99,7 +99,7 @@ export function MarketChoice({ markets, current }: { markets: Market[]; current:
         {markets.map((m) => (
           <label
             key={m.id}
-            className="bg-surface has-checked:border-accent flex min-h-12 min-w-0 items-center gap-2.5 rounded-3xl border-2 border-transparent px-4 text-[13px] font-bold"
+            className="bg-surface has-checked:border-accent flex min-h-12 min-w-0 items-center gap-2.5 rounded-3xl border-2 border-transparent px-4 text-sm font-bold"
           >
             <input
               type="radio"
@@ -114,7 +114,7 @@ export function MarketChoice({ markets, current }: { markets: Market[]; current:
         <button
           type="button"
           aria-expanded={adding}
-          className="border-muted text-accent min-h-12 rounded-3xl border border-dashed text-[13px] font-extrabold"
+          className="border-muted text-accent min-h-12 rounded-3xl border border-dashed text-sm font-extrabold"
           onClick={() => setAdding((v) => !v)}
         >
           Novo mercado

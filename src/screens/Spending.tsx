@@ -53,14 +53,14 @@ export function Spending() {
         <>
           <section className={`${styles.card} flex flex-col gap-3`}>
             <div data-testid="month-total" aria-live="polite">
-              <h2 className="text-muted font-sans text-xs! font-bold">
+              <h2 className="text-muted font-sans text-sm! font-bold">
                 Gasto em {monthName(month.month)}
                 {current && ', até agora'}
               </h2>
               <p className="flex flex-wrap items-baseline gap-x-3">
                 <span className="font-display text-4xl">{formatMoney(month.cents)}</span>
                 {before && before.cents > 0 && month.cents > 0 && (
-                  <span className="text-[13px]">
+                  <span className="text-sm">
                     <Change percent={percentChange(month.cents, before.cents)} /> em relação a{' '}
                     {monthName(before.month)}
                   </span>
@@ -86,19 +86,19 @@ export function Spending() {
                 </button>
               ))}
             </div>
-            <div aria-hidden className="text-muted -mt-1.5 flex gap-0.5 text-center text-xs font-bold">
+            <div aria-hidden className="text-muted -mt-1.5 flex gap-0.5 text-center text-sm font-bold">
               {months.map((m) => (
                 <span key={m.month} className={`flex-1 ${m.month === month.month ? 'text-ink' : ''}`}>
                   {monthName(m.month)!.slice(0, 3)}
                 </span>
               ))}
             </div>
-            <p className="text-muted text-xs">Soma as compras finalizadas, só os itens com preço.</p>
+            <p className="text-muted text-sm">Soma as compras finalizadas, só os itens com preço.</p>
           </section>
 
           <section className="flex flex-col gap-2">
             <h2>Compras de {monthName(month.month)}</h2>
-            {!month.purchases.length && <p className="text-muted text-[13px]">Nenhuma compra neste mês.</p>}
+            {!month.purchases.length && <p className="text-muted text-sm">Nenhuma compra neste mês.</p>}
             <ul>
               {month.purchases.map((p) => (
                 <li
@@ -110,7 +110,7 @@ export function Spending() {
                     <strong className="text-sm">
                       {shortDate(p.happenedOn)} · {p.marketIds.map(nameOf).join(', ')}
                     </strong>
-                    <span className="text-muted text-xs">{plural(p.count, 'item', 'itens')}</span>
+                    <span className="text-muted text-sm">{plural(p.count, 'item', 'itens')}</span>
                   </span>
                   <strong className="shrink-0 text-sm">{formatMoney(p.total)}</strong>
                 </li>
@@ -132,11 +132,11 @@ export function Spending() {
                 >
                   <span className="flex min-w-0 flex-col wrap-anywhere">
                     <strong className="text-sm">{c.name}</strong>
-                    <span className="text-muted text-xs">
+                    <span className="text-muted text-sm">
                       {formatMoney(c.before.cents)} → {priceLabel(c.now)} · {nameOf(c.now.marketId)}
                     </span>
                   </span>
-                  <span className="shrink-0 text-[13px]">
+                  <span className="shrink-0 text-sm">
                     <Change percent={c.percent} />
                   </span>
                 </Link>

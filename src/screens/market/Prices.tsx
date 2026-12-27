@@ -77,11 +77,11 @@ function History({ name }: { name: string }) {
         </div>
       )}
       <section className={`${styles.card} flex flex-col gap-2`}>
-        <h2 className="text-muted font-sans text-xs! font-bold">{describe(latest)}</h2>
+        <h2 className="text-muted font-sans text-sm! font-bold">{describe(latest)}</h2>
         <p className="flex flex-wrap items-baseline gap-x-3">
           <span className="font-display text-4xl">{priceLabel(latest)}</span>
           {group.prices.length > 1 && (
-            <span className="text-[13px]">
+            <span className="text-sm">
               <Change percent={percentChange(latest.cents, first.cents)} /> desde{' '}
               {shortDate(first.happenedOn)}
             </span>
@@ -104,7 +104,7 @@ function History({ name }: { name: string }) {
               >
                 <span className="flex min-w-0 flex-col wrap-anywhere">
                   <strong className="text-sm">{productDetail(productOf(price, map)) || 'Sem marca'}</strong>
-                  <span className="text-xs">{when(price, nameOf)}</span>
+                  <span className="text-sm">{when(price, nameOf)}</span>
                 </span>
                 <strong className="shrink-0 text-sm">{unitLabel(unit)}</strong>
               </li>
@@ -124,7 +124,7 @@ function History({ name }: { name: string }) {
             >
               <span className="flex min-w-0 flex-1 flex-col wrap-anywhere">
                 <strong className="text-sm">{when(price, nameOf)}</strong>
-                <span className="text-muted text-xs">
+                <span className="text-muted text-sm">
                   {[productDetail(productOf(price, map)), KIND_NAMES[price.kind]].filter(Boolean).join(' · ')}
                 </span>
               </span>
@@ -192,7 +192,7 @@ function Types() {
               />
               <span className="flex min-w-0 flex-1 flex-col wrap-anywhere">
                 <strong>{target.name}</strong>
-                <span className="text-muted text-xs">
+                <span className="text-muted text-sm">
                   {plural(count, 'registro', 'registros')} · {when(latest, nameOf)}
                 </span>
               </span>

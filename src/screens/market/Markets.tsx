@@ -35,7 +35,7 @@ function Row({ market, count }: { market: Market; count: number }) {
       {name === null ? (
         <>
           <strong className="wrap-anywhere">{market.name}</strong>
-          <span className="text-muted text-[13px]">
+          <span className="text-muted text-sm">
             {MARKET_KIND_NAMES[market.kind]} · {plural(count, 'preço', 'preços')}
           </span>
           <div className="flex flex-wrap gap-x-2">
@@ -102,7 +102,7 @@ export function Markets() {
         ))}
       </ul>
       <NewMarketForm />
-      <p className="text-muted text-center text-[13px]">
+      <p className="text-muted text-center text-sm">
         Ao excluir um mercado, os preços registrados nele continuam no histórico.
       </p>
     </Screen>

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'vitest';
 import { isStoreCode, normalizeBarcode } from '../../src/domain/barcode';
 import { createItem, isOnList, updateItem } from '../../src/domain/items';
-import { createMarket, createProduct, findProduct, suggestType } from '../../src/domain/market';
+import { createMarket, createPrice, createProduct, findProduct, suggestType } from '../../src/domain/market';
 import { formatMoney, parsePrice, priceText } from '../../src/domain/money';
 import {
   forecast,
@@ -18,6 +18,7 @@ import { fromRow, toRow } from '../../src/domain/rows';
 import {
   addToCart,
   finishShopping,
+  leftovers,
   notePrice,
   removeFromCart,
   setInCart,
@@ -286,4 +287,65 @@ test('o motor do leitor tem a mesma versão pedida pela biblioteca', async () =>
   const app = await import('../../package.json');
   const library = await import('../../node_modules/barcode-detector/package.json');
   assert.equal(app.default.dependencies['zxing-wasm'], library.default.dependencies['zxing-wasm']);
+});
+
+test('compra de item que ainda tinha em casa: soma só quando a pessoa confirma', () => {
+  const rice = createItem(
+    { name: 'Arroz', status: 'acabando', quantity: 2, unit: 'un', expiresOn: '2027-01-05' },
+    { id: 'arroz', now: T0 },
+  );
+  const oil = createItem(
+    { name: 'Óleo', quantity: 3, unit: 'un', expiresOn: '2027-03-01' },
+    { id: 'oleo', now: T0 },
+  );
+  const flour = createItem(
+    { name: 'Farinha', status: 'acabando', quantity: 500, unit: 'g' },
+    { id: 'far', now: T0 },
+  );
+  const salt = createItem({ name: 'Sal', status: 'falta' }, { id: 'sal', now: T0 });
+  const items = [
+    rice,
+    { ...oil, onList: true, checked: true },
+    { ...flour, checked: true },
+    { ...salt, checked: true },
+  ];
+  const cartPrice = (itemId: string, per: 'un' | 'kg', quantity: number) =>
+    createPrice(
+      {
+        itemId,
+        itemName: itemId,
+        productId: null,
+        marketId: 'm',
+        cents: 500,
+        per,
+        quantity,
+        kind: 'cart',
+        happenedOn: '2026-12-27',
+        expiresOn: '2027-12-01',
+        purchaseId: null,
+      },
+      { id: `p-${itemId}`, now: T0 },
+    );
+  const prices = [cartPrice('arroz', 'un', 1), cartPrice('far', 'kg', 1)];
+  assert.deepEqual(
+    leftovers(items, prices)
+      .map((i) => i.id)
+      .sort(),
+    ['arroz', 'far', 'oleo'],
+  );
+
+  // Sem quantidade comprada e sem validade, não há o que somar: não pergunta.
+  assert.deepEqual(leftovers([{ ...oil, expiresOn: null, onList: true, checked: true }], []), []);
+
+  const buy = (keep?: Set<string>) => {
+    const done = finishShopping(items, prices, { purchaseId: 'c', today: '2026-12-27', now: T0 + 1, keep });
+    return Object.fromEntries(done.items.map((i) => [i.id, [i.quantity, i.unit, i.expiresOn]]));
+  };
+  const summed = buy(new Set(['arroz', 'oleo', 'far']));
+  assert.deepEqual(summed.arroz, [3, 'un', '2027-01-05']);
+  assert.deepEqual(summed.oleo, [null, null, '2027-03-01']); // não se sabe quanto veio; a validade fica
+  assert.deepEqual(summed.far, [1.5, 'kg', '2027-12-01']); // g com kg
+  const replaced = buy();
+  assert.deepEqual(replaced.arroz, [1, 'un', '2027-12-01']);
+  assert.deepEqual(replaced.oleo, [null, null, null]);
 });

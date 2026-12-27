@@ -28,7 +28,14 @@
 | **4** | Foto da etiqueta e gráficos de gastos | ✅ Feita · 🧪 testar com etiqueta real |
 | **4** | QR Code do cupom fiscal | ⏳ A fazer |
 
+### Melhorias de uso (27/12/2026)
+
+Letras maiores e opção "Letras grandes", "Esqueci a senha", sugestões ao digitar, itens iniciais de uma vez, compartilhar a lista, tela acesa na compra, "Repetir feira", botão "Escanear" com nome e desenhos próprios dos itens comuns. Falta testar no celular.
+
 ### Pendências
+
+- [ ] Recuperação de senha: incluir `/casa/nova-senha` nas Redirect URLs e configurar o SMTP (docs/supabase.md).
+- [ ] Notificações de validade com o app fechado (exige servidor).
 
 - [ ] QR Code do cupom: precisa do link de um cupom real e de um servidor.
 - [ ] Testar no mercado a câmera e a foto de uma etiqueta.
@@ -56,7 +63,8 @@
 
 - Entra na lista o que está "Acabando" ou "Falta", além do que for adicionado à mão.
 - Marcar "Falta" limpa quantidade e validade.
-- Finalizar a compra devolve os itens marcados para "Tem", sem quantidade nem validade.
+- Finalizar a compra devolve os itens marcados para "Tem". Se algum ainda tinha quantidade ou validade em casa, o app pergunta antes: os confirmados somam com a compra e ficam com a validade mais próxima; os outros são substituídos. Sem a quantidade comprada (ou com medidas que não se somam), a quantidade fica em branco.
+- Quem criou a casa convida e remove, e pode liberar isso a outra pessoa; quem convidou também pode liberar o próprio convidado. Remover alguém ou tirar a permissão cancela os convites.
 - "Usei" desconta uma unidade; no último, o item vai para a lista. "Estragou" registra desperdício.
 - Alerta de validade é opcional, escolhido por item (padrão: 7 dias antes; pode ser desligado). "Use primeiro" e o número na barra mostram só itens com alerta ativo. Item vencido aparece marcado na despensa mesmo sem alerta.
 - Os alertas aparecem apenas dentro do app. Avisar com o app fechado exige notificações enviadas por um servidor (Web Push), ainda não feito.

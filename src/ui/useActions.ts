@@ -81,10 +81,11 @@ export function useActions() {
       save: (items: Item[]) => attempt(() => session.store.save({ items })),
 
       /** Leva para casa o que está no carrinho ou marcado na lista. */
-      finish(): boolean {
+      finish(keep?: Set<string>): boolean {
         const changes = finishShopping(session.store.all('items'), session.store.all('prices'), {
           purchaseId: newId(),
           today: isoDate(),
+          keep,
         });
         const message = changes.items.length
           ? `${plural(changes.items.length, 'item guardado', 'itens guardados')} em casa.`

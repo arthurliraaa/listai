@@ -210,7 +210,7 @@ export function PriceForm({
         </Field>
       ) : null}
       {item && isOnList(item) && (
-        <p className="text-sage-ink bg-sage rounded-full px-4 py-1.5 text-center text-[13px] font-bold">
+        <p className="text-sage-ink bg-sage rounded-full px-4 py-1.5 text-center text-sm font-bold">
           {item.name} está na lista.
         </p>
       )}
@@ -255,7 +255,7 @@ export function PriceForm({
       <Segmented label="Preço por" options={PER_OPTIONS} value={per} onChange={setPer} />
       <div className="grid grid-cols-[3fr_2fr] gap-2.5">
         <div className={box}>
-          <label htmlFor="preco" className="text-muted text-xs font-bold">
+          <label htmlFor="preco" className="text-muted text-sm font-bold">
             {per === 'kg' ? 'Preço por kg (R$)' : 'Preço de cada (R$)'}
           </label>
           <input
@@ -272,7 +272,7 @@ export function PriceForm({
           />
         </div>
         <div className={box}>
-          <label htmlFor="quantidade" className="text-muted text-xs font-bold">
+          <label htmlFor="quantidade" className="text-muted text-sm font-bold">
             {per === 'kg' ? 'Peso (kg)' : 'Quantidade'}
           </label>
           <input
@@ -300,7 +300,7 @@ export function PriceForm({
 
       {cents !== null && amount !== null && amount > 0 && (
         <div className="flex flex-wrap items-baseline justify-between gap-x-3 px-1.5">
-          <span className="text-[13px] font-bold">
+          <span className="text-sm font-bold">
             {unit && unit.base !== 'un' && per === 'un' ? unitLabel(unit) : ''}
           </span>
           <strong className="font-display text-xl">
@@ -309,7 +309,7 @@ export function PriceForm({
         </div>
       )}
       {after !== null && (
-        <p className="text-center text-[13px] font-bold">
+        <p className="text-center text-sm font-bold">
           Com este item, a previsão passa a {formatMoney(after)}
         </p>
       )}
@@ -320,13 +320,13 @@ export function PriceForm({
             <span className="text-sm font-extrabold">
               Última: {priceLabel(previous)} <Change percent={change} />
             </span>
-            <span className="text-muted text-xs">
+            <span className="text-muted text-sm">
               {[productDetail(productOf(previous, map)), when(previous, nameOf)].filter(Boolean).join(' · ')}
             </span>
           </div>
           <button
             type="button"
-            className="border-accent text-accent min-h-11 rounded-full border px-4 text-[13px] font-extrabold"
+            className="border-accent text-accent min-h-11 rounded-full border px-4 text-sm font-extrabold"
             onClick={() => {
               setPrice(priceText(previous.cents));
               setPer(previous.per);
@@ -341,15 +341,15 @@ export function PriceForm({
           to={`/precos?tipo=${encodeURIComponent(typeName.trim())}`}
           className="bg-sage text-sage-ink flex min-h-13 flex-col justify-center rounded-3xl px-5 py-2"
         >
-          <span className="text-[13px] font-extrabold">
+          <span className="text-sm font-extrabold">
             Mais em conta: {productDetail(productOf(cheaper.price, map)) || cheaper.price.itemName},{' '}
             {unitLabel(cheaper.unit)}
           </span>
-          <span className="text-xs">{when(cheaper.price, nameOf)}</span>
+          <span className="text-sm">{when(cheaper.price, nameOf)}</span>
         </Link>
       )}
       {already.length > 0 && (
-        <p className="text-muted text-center text-[13px]">
+        <p className="text-muted text-center text-sm">
           Já no carrinho:{' '}
           {already.map((p) => `${p.quantity.toLocaleString('pt-BR')} × ${priceLabel(p)}`).join(', ')}
         </p>

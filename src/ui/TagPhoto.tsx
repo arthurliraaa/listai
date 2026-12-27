@@ -5,7 +5,7 @@ import { formatMoney } from '../domain/money';
 import { tagPrices, type TagPrice } from '../domain/priceTag';
 
 const button =
-  'border-accent text-accent flex min-h-11 items-center justify-center gap-2 rounded-full border px-4 text-[13px] font-extrabold';
+  'border-accent text-accent flex min-h-11 items-center justify-center gap-2 rounded-full border px-4 text-sm font-extrabold';
 
 /** Fotografar a etiqueta da prateleira em vez de digitar o preço. */
 export function TagPhoto({ onPick }: { onPick: (price: TagPrice) => void }) {
@@ -43,7 +43,7 @@ export function TagPhoto({ onPick }: { onPick: (price: TagPrice) => void }) {
           onChange={read}
         />
       </label>
-      <p role="status" className="text-muted text-center text-xs">
+      <p role="status" className="text-muted text-center text-sm">
         {state === 'failed'
           ? 'Não consegui ler a foto. Na primeira vez é preciso internet.'
           : state !== 'done'
@@ -54,7 +54,7 @@ export function TagPhoto({ onPick }: { onPick: (price: TagPrice) => void }) {
       </p>
       {found.length > 1 && (
         <div className="flex flex-wrap items-center justify-center gap-2">
-          <span className="text-xs font-bold">Na foto também:</span>
+          <span className="text-sm font-bold">Na foto também:</span>
           {found.map((price) => (
             <button key={price.cents} type="button" className={button} onClick={() => onPick(price)}>
               {formatMoney(price.cents)}

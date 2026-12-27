@@ -10,6 +10,12 @@ export type ArtName =
   | 'molho'
   | 'oleo'
   | 'saco'
+  | 'arroz'
+  | 'feijao'
+  | 'farinha'
+  | 'cafe'
+  | 'acucar'
+  | 'macarrao'
   | 'detergente'
   | 'cebola'
   | 'cenoura'
@@ -62,13 +68,13 @@ const RULES: [string, SectorId, LocationId, ArtName][] = [
   ['ovo|ovos', 'frios', 'geladeira', 'ovo'],
   ['pao|paes|torrada|bolo|bisnaga', 'padaria', 'armario', 'pao'],
   ['sorvete|polpa|lasanha|pizza|nuggets|hamburguer|pao de queijo', 'congelados', 'freezer', 'pote'],
-  [
-    'arroz|feijao|feijoes|farinha|fuba|flocao|cuscuz|goma|tapioca|aveia|trigo|amido|maisena|fermento|lentilha|milho',
-    'mercearia',
-    'armario',
-    'saco',
-  ],
-  ['macarrao|acucar|rapadura|farofa', 'mercearia', 'armario', 'saco'],
+  ['arroz', 'mercearia', 'armario', 'arroz'],
+  ['feijao|feijoes|lentilha', 'mercearia', 'armario', 'feijao'],
+  ['farinha|fuba|trigo|amido|maisena', 'mercearia', 'armario', 'farinha'],
+  ['macarrao', 'mercearia', 'armario', 'macarrao'],
+  ['acucar', 'mercearia', 'armario', 'acucar'],
+  ['flocao|cuscuz|goma|tapioca|aveia|fermento|milho', 'mercearia', 'armario', 'saco'],
+  ['rapadura|farofa', 'mercearia', 'armario', 'saco'],
   [
     'creme de leite|leite condensado|milho verde|ervilha|sardinha|atum|conserva|azeitona',
     'mercearia',
@@ -78,7 +84,8 @@ const RULES: [string, SectorId, LocationId, ArtName][] = [
   ['oleo|azeite|vinagre', 'molhos', 'armario', 'oleo'],
   ['molho|extrato|ketchup|maionese|mostarda', 'molhos', 'armario', 'molho'],
   ['sal|tempero|colorau|corante|pimenta|cominho|oregano|caldo', 'molhos', 'armario', 'pote'],
-  ['cafe|cha|achocolatado|cereal|granola|leite em po', 'matinais', 'armario', 'saco'],
+  ['cafe', 'matinais', 'armario', 'cafe'],
+  ['cha|achocolatado|cereal|granola|leite em po', 'matinais', 'armario', 'saco'],
   ['biscoito|bolacha|chocolate|doce|doce de leite|gelatina|mel|geleia|goiabada', 'doces', 'armario', 'pote'],
   ['agua|suco|refrigerante|cerveja|vinho|agua de coco', 'bebidas', 'armario', 'oleo'],
   ['detergente|amaciante|desinfetante|agua sanitaria|limpador|alcool', 'limpeza', 'area', 'detergente'],

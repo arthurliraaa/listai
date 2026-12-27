@@ -51,7 +51,7 @@ export function ConcludeSheet({ report, onClose }: { report: PlanReport; onClose
         </select>
       </label>
       <Comparison forecast={report.plan.forecastCents ?? report.cents} total={purchase?.total ?? null} />
-      <p className="text-muted text-[13px]">
+      <p className="text-muted text-sm">
         A feira sai da conta do estoque e as outras são recalculadas. O total da compra é o dela inteira,
         mesmo com itens de fora da feira.
       </p>

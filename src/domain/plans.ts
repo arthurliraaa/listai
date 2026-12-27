@@ -400,3 +400,29 @@ export const reopenPlan = (plan: Plan, now?: number): Plan => ({
   purchaseId: null,
   changedAt: stamp(plan.changedAt, now),
 });
+
+/** Abre outra feira com o mesmo nome, limite, receitas e itens. A data fica em branco. */
+export function repeatPlan(
+  done: Plan,
+  plans: Plan[],
+  entries: PlanEntry[],
+  newId: () => string,
+  now = Date.now(),
+): { plan: Plan; entries: PlanEntry[] } {
+  const plan: Plan = {
+    ...done,
+    id: newId(),
+    plannedOn: null,
+    doneOn: null,
+    purchaseId: null,
+    forecastCents: null,
+    changedAt: stamp(null, now),
+  };
+  assertFreeName(plan, plans);
+  return {
+    plan,
+    entries: entries
+      .filter((e) => !e.deletedAt && e.planId === done.id)
+      .map((e) => ({ ...e, id: newId(), planId: plan.id, changedAt: stamp(null, now) })),
+  };
+}

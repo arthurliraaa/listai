@@ -18,12 +18,12 @@ export function NextPlan() {
       className={`${styles.card} flex items-center justify-between gap-3`}
     >
       <span className="flex min-w-0 flex-col gap-0.5 wrap-anywhere">
-        <span className="text-muted text-xs">
+        <span className="text-muted text-sm">
           Feira planejada · {planDate(plan)}
           {others.length > 0 && ` · e mais ${others.length}`}
         </span>
         <strong className="font-display text-xl font-semibold">{plan.name}</strong>
-        <span className="text-muted text-[13px]">
+        <span className="text-muted text-sm">
           {buying.length
             ? plural(buying.length, 'item para comprar', 'itens para comprar')
             : 'nada para comprar'}

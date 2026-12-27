@@ -19,7 +19,7 @@ export const itemSummary = (item: Item) =>
 
 export function Tag({ tone, children }: { tone: Tone; children: ReactNode }) {
   return (
-    <span className={`rounded-xl px-2.5 py-1 text-[11px] font-extrabold whitespace-nowrap ${tones[tone]}`}>
+    <span className={`rounded-xl px-2.5 py-1 text-sm font-extrabold whitespace-nowrap ${tones[tone]}`}>
       {children}
     </span>
   );
@@ -46,7 +46,7 @@ export function Chip({
       type="button"
       aria-pressed={pressed}
       onClick={onClick}
-      className="border-line aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-bg min-h-11 shrink-0 rounded-full border px-4 text-[13px] font-bold"
+      className="border-line aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-bg min-h-11 shrink-0 rounded-full border px-4 text-sm font-bold"
     >
       {children}
     </button>
@@ -82,7 +82,7 @@ export function Segmented<T extends string>({
           type="button"
           aria-pressed={value === o.id}
           onClick={() => onChange(o.id)}
-          className={`min-h-11 rounded-full text-[13px] font-bold ${selected[o.tone ?? 'ink']}`}
+          className={`min-h-11 rounded-full text-sm font-bold ${selected[o.tone ?? 'ink']}`}
         >
           {o.name}
         </button>

@@ -9,6 +9,7 @@ Sem estes passos o app funciona apenas no aparelho.
    3. [`supabase/migrations/20261128020000_precos.sql`](../supabase/migrations/20261128020000_precos.sql)
    4. [`supabase/migrations/20261128030000_receitas.sql`](../supabase/migrations/20261128030000_receitas.sql)
    5. [`supabase/migrations/20261226000000_feiras_planejadas.sql`](../supabase/migrations/20261226000000_feiras_planejadas.sql)
+   6. [`supabase/migrations/20261227000000_permissoes.sql`](../supabase/migrations/20261227000000_permissoes.sql)
 
    Em um projeto que já tinha parte delas, rode só as que faltam, em ordem, **antes** de usar a versão nova do app. Sem elas, os dados novos não sincronizam (e, sem a quarta, os itens também não).
 3. Em **Authentication → URL Configuration**, informe em *Site URL* o endereço do app (para testar no computador, `http://localhost:5600`) e inclua `http://localhost:5600/casa` em *Redirect URLs*.
@@ -42,3 +43,8 @@ O teste entra com as duas contas e tenta ler e alterar a casa da outra. O result
 - **Envio de e-mail:** com *Confirm email* desligado, qualquer pessoa cria a conta e entra na hora, mesmo com e-mail fora da equipe (testado em 26/12/2026). O envio gratuito do Supabase só entrega para endereços da equipe e tem limite por hora, então um envio próprio (SMTP) só é necessário quando o app ganhar recuperação de senha ou quando for preciso confirmar e-mails.
 - Para criar contas de teste sem e-mail: *Authentication → Users → Add user*, marcando *Auto Confirm User*.
 - A recuperação de senha pelo app ainda não existe; por enquanto, use o painel do Supabase.
+
+## Recuperação de senha
+
+1. Em **Authentication → URL Configuration → Redirect URLs**, inclua `https://SEU-ENDERECO/casa/nova-senha` (e `http://localhost:5600/casa/nova-senha` para testar no computador).
+2. O envio gratuito do Supabase só entrega para endereços da equipe do projeto. Para a família receber o link, configure um SMTP próprio em **Project Settings → Authentication → SMTP**.

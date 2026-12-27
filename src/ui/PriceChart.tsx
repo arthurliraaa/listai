@@ -18,7 +18,7 @@ export function PriceChart({ prices, label }: { prices: Price[]; label: string }
   const points = perDay(prices);
   const [active, setActive] = useState<string | null>(null);
   if (points.length < 2)
-    return <p className="text-muted text-[13px]">Com um registro em outro dia, o gráfico aparece aqui.</p>;
+    return <p className="text-muted text-sm">Com um registro em outro dia, o gráfico aparece aqui.</p>;
 
   const values = points.map((p) => p.cents);
   const margin = Math.max((Math.max(...values) - Math.min(...values)) * 0.15, Math.max(...values) * 0.02, 1);
@@ -42,15 +42,15 @@ export function PriceChart({ prices, label }: { prices: Price[]; label: string }
         {[high - margin, (high + low) / 2, low + margin].map((value) => (
           <g key={value}>
             <path d={`M${LEFT} ${y(value)}H${RIGHT}`} className="stroke-line" strokeWidth="1" />
-            <text x="0" y={y(value) + 4} className="fill-muted text-[11px] font-semibold">
+            <text x="0" y={y(value) + 4} className="fill-muted text-sm font-semibold">
               {priceText(Math.round(value))}
             </text>
           </g>
         ))}
-        <text x={LEFT} y={H - 8} className="fill-muted text-[11px] font-semibold">
+        <text x={LEFT} y={H - 8} className="fill-muted text-sm font-semibold">
           {shortDate(first)}
         </text>
-        <text x={RIGHT} y={H - 8} textAnchor="end" className="fill-muted text-[11px] font-semibold">
+        <text x={RIGHT} y={H - 8} textAnchor="end" className="fill-muted text-sm font-semibold">
           {shortDate(points.at(-1)!.happenedOn)}
         </text>
         <polyline
@@ -89,13 +89,13 @@ export function PriceChart({ prices, label }: { prices: Price[]; label: string }
             x={x(p.happenedOn)}
             y={y(p.cents) + (points[i ? points.length - 2 : 1]!.cents > p.cents ? 19 : -11)}
             textAnchor={i ? 'end' : 'start'}
-            className="fill-ink pointer-events-none text-xs font-extrabold"
+            className="fill-ink pointer-events-none text-sm font-extrabold"
           >
             {priceText(p.cents)}
           </text>
         ))}
       </svg>
-      <figcaption aria-live="polite" className="text-muted min-h-5 text-center text-[13px]">
+      <figcaption aria-live="polite" className="text-muted min-h-5 text-center text-sm">
         {shown ? `${shortDate(shown.happenedOn)}: ${formatMoney(shown.cents)}` : 'Toque em um ponto'}
       </figcaption>
     </figure>

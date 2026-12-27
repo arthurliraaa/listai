@@ -30,8 +30,8 @@ function Line({ line }: { line: PlanLine }) {
   const name = (
     <>
       <strong>{line.name}</strong>
-      <span className="text-muted text-xs">{detail}</span>
-      <span className="text-muted text-xs">para {line.sources.join(', ')}</span>
+      <span className="text-muted text-sm">{detail}</span>
+      <span className="text-muted text-sm">para {line.sources.join(', ')}</span>
     </>
   );
   return (
@@ -48,14 +48,14 @@ function Line({ line }: { line: PlanLine }) {
       )}
       <span className="flex max-w-32 shrink-0 flex-col items-end gap-1 text-right">
         <span
-          className={`rounded-2xl px-2 py-1.5 text-center text-xs font-extrabold ${
+          className={`rounded-2xl px-2 py-1.5 text-center text-sm font-extrabold ${
             tag.tone ? tones[tag.tone] : 'text-muted'
           }`}
         >
           {tag.text}
         </span>
         {buying && (
-          <span className="text-muted text-xs">
+          <span className="text-muted text-sm">
             {[
               line.purchase?.label,
               line.purchase?.cents != null ? formatMoney(line.purchase.cents) : 'sem preço',
@@ -92,18 +92,18 @@ function Forecast({ report }: { report: PlanReport }) {
         aria-label="Previsão da feira"
         className="bg-fill text-on-fill flex flex-col gap-1.5 rounded-[32px] px-5.5 py-4"
       >
-        <span className="text-xs font-bold">{unpriced ? 'Previsão (no mínimo)' : 'Previsão'}</span>
+        <span className="text-sm font-bold">{unpriced ? 'Previsão (no mínimo)' : 'Previsão'}</span>
         <span className="font-display text-4xl leading-tight" data-testid="plan-total">
           {!cents && unpriced ? '—' : formatMoney(cents)}
         </span>
         {max !== null && (
-          <span className="text-xs font-bold">
+          <span className="text-sm font-bold">
             Limite {formatMoney(max)}
             {limit === 'within' && cents > 0 && ` · sobram ${formatMoney(max - cents)}`}
           </span>
         )}
         {unpriced > 0 && (
-          <span className="text-xs font-semibold">
+          <span className="text-sm font-semibold">
             {plural(unpriced, 'item sem preço ficou', 'itens sem preço ficaram')} fora do valor.
           </span>
         )}
@@ -159,7 +159,7 @@ function Contents({ report, onEdit }: { report: PlanReport; onEdit: (recipeId: s
           const text = (
             <>
               <strong>{label}</strong>
-              <span className="text-muted text-xs">{detail}</span>
+              <span className="text-muted text-sm">{detail}</span>
             </>
           );
           return (
@@ -253,7 +253,7 @@ export function PlanDetail() {
     >
       <div className="flex min-w-0 flex-col wrap-anywhere">
         <h1 className="text-3xl">{plan.name}</h1>
-        <span className="text-muted text-xs">{planDate(plan)}</span>
+        <span className="text-muted text-sm">{planDate(plan)}</span>
       </div>
       {overdue && (
         <p className="bg-berry text-berry-ink rounded-[28px] px-5 py-3 font-bold">
@@ -263,14 +263,12 @@ export function PlanDetail() {
       <Forecast report={report} />
       <ListBox report={report} />
       {takenBy.length > 0 && (
-        <p className="text-muted text-[13px]">
+        <p className="text-muted text-sm">
           Considera o que {takenBy.map((n) => `"${n}"`).join(' e ')} já usa do que há em casa.
         </p>
       )}
       {repeated.length > 0 && (
-        <p className="text-muted text-[13px]">
-          {repeated.join(', ')} entrou duas vezes; as quantidades somam.
-        </p>
+        <p className="text-muted text-sm">{repeated.join(', ')} entrou duas vezes; as quantidades somam.</p>
       )}
       <Contents report={report} onEdit={(recipeId) => setSheet({ kind: 'recipe', recipeId })} />
       <Lines title="Comprar" lines={of('missing', 'short')} />

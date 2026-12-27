@@ -81,7 +81,7 @@ function Detail({ recipe }: { recipe: Recipe }) {
       <div className="flex items-center justify-between gap-3">
         <div className="flex min-w-0 flex-col wrap-anywhere">
           <h1 className="text-3xl">{recipe.name}</h1>
-          <span className="text-muted text-xs">{recipe.servings ?? 'Salva nas receitas da casa'}</span>
+          <span className="text-muted text-sm">{recipe.servings ?? 'Salva nas receitas da casa'}</span>
         </div>
         <Blob name={recipeArt(recipe)} size={68} />
       </div>
@@ -94,7 +94,7 @@ function Detail({ recipe }: { recipe: Recipe }) {
           const name = (
             <>
               <strong>{line.name}</strong>
-              <span className="text-muted text-xs">{lineDetail(line)}</span>
+              <span className="text-muted text-sm">{lineDetail(line)}</span>
             </>
           );
           return (
@@ -111,7 +111,7 @@ function Detail({ recipe }: { recipe: Recipe }) {
                 <span className="flex min-w-0 flex-col wrap-anywhere">{name}</span>
               )}
               <span
-                className={`min-w-24 shrink-0 rounded-2xl px-2 py-1.5 text-center text-xs font-extrabold ${
+                className={`min-w-24 shrink-0 rounded-2xl px-2 py-1.5 text-center text-sm font-extrabold ${
                   tag.tone ? tones[tag.tone] : 'text-muted'
                 }`}
               >
@@ -123,22 +123,14 @@ function Detail({ recipe }: { recipe: Recipe }) {
       </ul>
 
       {buying.length > 0 ? (
-        <section
-          aria-label="O que comprar"
-          className="bg-honey text-honey-ink flex items-center justify-between gap-3 rounded-[28px] px-5 py-3"
-        >
-          <span className="flex min-w-0 flex-col text-[13px] wrap-anywhere">
-            <strong>Comprar</strong>
-            {buying.map((line) => (
-              <span key={line.name}>{[line.purchase?.label, line.name].filter(Boolean).join(' · ')}</span>
-            ))}
-            {unpriced > 0 && cents > 0 && (
-              <span className="mt-1 text-xs">
-                {plural(unpriced, 'item sem preço ficou', 'itens sem preço ficaram')} fora do valor.
-              </span>
-            )}
-          </span>
-          {cents > 0 && <span className="font-display shrink-0 text-2xl">{formatMoney(cents)}</span>}
+        <section aria-label="O que comprar" className="text-muted px-1.5 text-sm">
+          <p className="font-bold">
+            {buying.length === 1 ? 'Falta 1 item' : `Faltam ${buying.length} itens`}
+            {cents > 0 && ` · cerca de ${formatMoney(cents)}`}
+          </p>
+          {unpriced > 0 && cents > 0 && (
+            <p>{plural(unpriced, 'item sem preço ficou', 'itens sem preço ficaram')} fora do valor.</p>
+          )}
         </section>
       ) : (
         <p className="bg-sage text-sage-ink rounded-[28px] px-5 py-3 font-bold">
@@ -151,7 +143,7 @@ function Detail({ recipe }: { recipe: Recipe }) {
           <h2>Modo de preparo</h2>
           <p className="wrap-anywhere whitespace-pre-line">{steps.text}</p>
           {steps.count > 0 && (
-            <p className="text-muted text-[13px]">
+            <p className="text-muted text-sm">
               Temperaturas em °F ganham o valor aproximado em °C. O texto salvo não muda.
             </p>
           )}
@@ -162,7 +154,7 @@ function Detail({ recipe }: { recipe: Recipe }) {
         <summary className="text-accent min-h-11 cursor-pointer content-center text-sm font-extrabold">
           Tabela de medidas
         </summary>
-        <p className="text-muted text-[13px]">
+        <p className="text-muted text-sm">
           1 xícara = 240 ml · 1 copo = 200 ml · 1 colher de sopa = 15 ml · 1 colher de chá = 5 ml. O peso em
           gramas é aproximado e muda conforme o ingrediente e o jeito de encher a medida.
         </p>

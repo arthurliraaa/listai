@@ -3,60 +3,38 @@ import { Link } from 'react-router';
 import { artFor } from '../domain/catalog';
 import { greeting, isoDate, longDate, monthName } from '../domain/dates';
 import { monthSummary } from '../domain/events';
-import { alive, counts, expiryAlerts, expiryInfo, findByName } from '../domain/items';
+import { alive, counts, expiryAlerts, expiryInfo } from '../domain/items';
 import { formatMoney } from '../domain/money';
 import { suggestRecipe } from '../domain/recipes';
 import { monthlySpending } from '../domain/spending';
+import { StarterPicker } from '../ui/StarterPicker';
 import { Blob } from '../ui/Art';
 import { useForecast } from '../ui/ForecastCard';
 import { recipePath, usePantry } from '../ui/recipes';
 import { Screen } from '../ui/layout';
-import { EmptyState, Chip, LEVEL_TONE, Tag, itemPath } from '../ui/parts';
+import { EmptyState, LEVEL_TONE, Tag, itemPath } from '../ui/parts';
 import { useSession } from '../ui/session';
 import { styles } from '../ui/styles';
 import { SYNC_TEXT, plural } from '../ui/syncText';
-import { useToast } from '../ui/toastContext';
-import { useActions } from '../ui/useActions';
 import { NextPlan } from './plans/NextPlan';
 
-const SUGGESTIONS = ['Arroz', 'Feijão', 'Café', 'Leite', 'Açúcar', 'Óleo', 'Ovos', 'Detergente'];
 const row =
   'border-line flex min-h-13.5 flex-wrap items-center justify-between gap-x-2.5 border-b text-sm last:border-b-0';
 
 export function Home() {
   const session = useSession();
-  const { quickAdd } = useActions();
-  const toast = useToast();
   const now = new Date();
   const today = isoDate(now);
   const items = session.store.all('items');
   const total = counts(items);
   const alerts = expiryAlerts(items, today);
   const waste = monthSummary(session.store.all('events'), today).wasted;
-  const missing = SUGGESTIONS.filter((name) => !findByName(items, name));
   const notice = session.household ? SYNC_TEXT[session.syncStatus] : undefined;
   const { total: amount } = useForecast();
   const spent = monthlySpending(session.store.all('prices'), today, 1)[0]!.cents;
   const recipe = suggestRecipe(session.store.all('recipes'), usePantry());
 
-  const quick = missing.length > 0 && alive(items).length < 6 && (
-    <section className="flex flex-col gap-2.5">
-      <h2>Adicione rápido</h2>
-      <p className="text-muted text-[13px]">Toque no que você tem em casa.</p>
-      <div className="flex flex-wrap gap-2">
-        {missing.map((name) => (
-          <Chip
-            key={name}
-            onClick={() => {
-              if (quickAdd(name)) toast(`${name} está na despensa.`);
-            }}
-          >
-            {name}
-          </Chip>
-        ))}
-      </div>
-    </section>
-  );
+  const quick = alive(items).length < 6 && <StarterPicker />;
 
   return (
     <Screen
@@ -65,7 +43,7 @@ export function Home() {
       header={
         <>
           <div className="min-w-0 flex-1">
-            <p className="text-muted text-[13px]">{longDate(now)}</p>
+            <p className="text-muted text-sm">{longDate(now)}</p>
             <h1 className="text-4xl">{greeting(now.getHours())}</h1>
           </div>
           <Link
@@ -79,7 +57,7 @@ export function Home() {
       }
     >
       {notice && (
-        <p role="status" className="bg-honey text-honey-ink rounded-2xl px-4 py-2.5 text-[13px] font-bold">
+        <p role="status" className="bg-honey text-honey-ink rounded-2xl px-4 py-2.5 text-sm font-bold">
           {notice}
         </p>
       )}
@@ -102,7 +80,7 @@ export function Home() {
             <section className="flex flex-col gap-2.5">
               <div className="flex items-center justify-between gap-2.5">
                 <h2>Use primeiro</h2>
-                <span className="text-muted text-[13px]">
+                <span className="text-muted text-sm">
                   {plural(alerts.length, 'alerta de validade', 'alertas de validade')}
                 </span>
               </div>
@@ -114,7 +92,7 @@ export function Home() {
                       key={item.id}
                       to={itemPath(item)}
                       data-testid="alert-card"
-                      className={`${styles.card} flex flex-col items-center gap-2 px-1.5! py-3.5! text-center text-[13px]`}
+                      className={`${styles.card} flex flex-col items-center gap-2 px-1.5! py-3.5! text-center text-sm`}
                     >
                       <Blob name={artFor(item)} size={48} />
                       <strong className="max-w-full truncate">{item.name}</strong>
@@ -147,7 +125,7 @@ export function Home() {
             className="bg-fill text-on-fill flex items-center justify-between gap-3 rounded-[32px] px-5.5 py-5"
           >
             <span className="flex flex-col">
-              <span className="text-[13px]">{amount ? 'Próxima feira, previsão' : 'Próxima feira'}</span>
+              <span className="text-sm">{amount ? 'Próxima feira, previsão' : 'Próxima feira'}</span>
               <span className="font-display text-4xl leading-tight">
                 {amount
                   ? formatMoney(amount)
@@ -155,7 +133,7 @@ export function Home() {
                     ? plural(total.onList, 'item', 'itens')
                     : 'Lista vazia'}
               </span>
-              <span className="text-[13px]">
+              <span className="text-sm">
                 {amount
                   ? `${plural(total.onList, 'item', 'itens')} na lista`
                   : total.onList
@@ -183,7 +161,7 @@ export function Home() {
             </Link>
             <Link to="/gastos" className={row}>
               <strong>Gastos em {monthName(today)}</strong>
-              <span className="text-muted">{spent ? formatMoney(spent) : 'ver meses'}</span>
+              <span className="text-muted">{formatMoney(spent)}</span>
             </Link>
             <Link to="/precos" className={row}>
               <strong>Preços e mercados</strong>

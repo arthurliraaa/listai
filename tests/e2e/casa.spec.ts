@@ -116,7 +116,25 @@ test('compartilhar a casa: conta, convite, sincronização e saída', async ({ b
   await bia.getByTestId('recipe-card').click();
   await sees(bia, '3 colheres de sopa (45 ml)');
 
-  await bia.goto('/casa'); // o modo mercado não tem a barra inferior
+  // Quem criou a casa libera e depois remove; os dados saem do aparelho de quem foi removido.
+  await ana.goto('/');
+  await openHouse(ana);
+  await ana.evaluate(() => window.dispatchEvent(new Event('online')));
+  await bia.goto('/casa');
+  await sees(bia, 'peça permissão');
+  const allow = ana.getByRole('checkbox', { name: 'Bia pode convidar e remover' });
+  await allow.click(); // só fica marcado depois que o servidor responde
+  await expect(allow).toBeChecked();
+  await bia.reload();
+  await expect(bia.getByRole('button', { name: 'Convidar alguém' })).toBeVisible();
+  await ana.getByRole('button', { name: 'Remover Bia' }).click();
+  await ana.getByRole('button', { name: 'Toque de novo para remover Bia' }).click();
+  await expect(ana.getByText('Bia', { exact: true })).toHaveCount(0);
+  await bia.reload();
+  await sees(bia, 'Criar a casa');
+  const left = await bia.evaluate(() => Object.keys(localStorage));
+  expect(left.filter((k) => k.startsWith('feira.casa.'))).toEqual([]);
+
   await bia.getByRole('button', { name: 'Sair da conta' }).click();
   await sees(bia, 'Entre para compartilhar');
   const keys = await bia.evaluate(() => Object.keys(localStorage));

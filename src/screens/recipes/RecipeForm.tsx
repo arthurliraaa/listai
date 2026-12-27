@@ -245,7 +245,7 @@ function Form({ initial }: { initial?: Recipe }) {
             <Plus aria-hidden />
           </button>
         </div>
-        <p className="text-muted px-1.5 text-[13px]">
+        <p className="text-muted px-1.5 text-sm">
           Escreva como na receita, ou cole a lista inteira (um ingrediente por linha). Receitas em inglês
           funcionam: 2 cups flour, 1 tbsp sugar, 8 oz butter.
         </p>

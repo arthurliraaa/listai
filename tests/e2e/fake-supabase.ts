@@ -15,7 +15,13 @@ interface Row {
 interface House {
   id: string;
   name: string;
-  members: { userId: string; name: string; role: 'owner' | 'member' }[];
+  members: {
+    userId: string;
+    name: string;
+    role: 'owner' | 'member';
+    canManage?: boolean;
+    invitedBy?: string;
+  }[];
 }
 
 /**
@@ -98,6 +104,13 @@ export function createFakeSupabase(mode: SignupMode = 'session') {
       return [200, session(data.email!)];
     }
     if (path === '/auth/v1/logout') return [204, null];
+    if (path === '/auth/v1/recover') return [200, {}];
+    if (path === '/auth/v1/user') {
+      const found = [...users].find(([, u]) => u.id === user);
+      if (!found) return [401, { code: 401, msg: 'sem sessão' }];
+      if (method === 'PUT') found[1].password = data.password!;
+      return [200, session(found[0]).user];
+    }
 
     const rpc = path.replace('/rest/v1/rpc/', '');
     if (rpc === 'my_households')
@@ -107,7 +120,7 @@ export function createFakeSupabase(mode: SignupMode = 'session') {
       houses.set(id, {
         id,
         name: data.p_name!,
-        members: [{ userId: user, name: data.p_display_name!, role: 'owner' }],
+        members: [{ userId: user, name: data.p_display_name!, role: 'owner', canManage: true }],
       });
       return [200, id];
     }
@@ -118,8 +131,25 @@ export function createFakeSupabase(mode: SignupMode = 'session') {
     if (rpc === 'join_household') {
       const id = invites.get(data.p_code!);
       if (!id) return [400, { code: 'P0001', message: 'convite_invalido' }];
-      houses.get(id)!.members.push({ userId: user, name: data.p_display_name!, role: 'member' });
+      houses.get(id)!.members.push({
+        userId: user,
+        name: data.p_display_name!,
+        role: 'member',
+        canManage: false,
+        invitedBy: houses.get(id)!.members[0]!.userId,
+      });
       return [200, id];
+    }
+    if (rpc === 'set_member_permission') {
+      const member = houses.get(data.p_household!)!.members.find((m) => m.userId === data.p_user);
+      member!.canManage = Boolean((body as { p_allowed: boolean }).p_allowed);
+      return [204, null];
+    }
+    if (rpc === 'remove_member') {
+      const house = houses.get(data.p_household!)!;
+      house.members = house.members.filter((m) => m.userId !== data.p_user);
+      invites.clear();
+      return [204, null];
     }
     if (rpc === 'leave_household') {
       const house = houses.get(data.p_household!)!;
@@ -145,6 +175,20 @@ export function createFakeSupabase(mode: SignupMode = 'session') {
   }
 
   return {
+    password: (email: string) => users.get(email)?.password,
+    /** O endereço que o e-mail de recuperação levaria a pessoa a abrir. */
+    recoveryLink(email: string) {
+      const made = session(email);
+      const hash = new URLSearchParams({
+        access_token: made.access_token,
+        refresh_token: made.refresh_token,
+        expires_in: String(made.expires_in),
+        expires_at: String(made.expires_at),
+        token_type: made.token_type,
+        type: 'recovery',
+      });
+      return `/casa/nova-senha#${hash}`;
+    },
     names: () => [...tables.items!.values()].map((r) => r.name),
     rows: (table: string) => [...tables[table]!.values()],
     /** Liga um navegador ao servidor falso. offline() devolve true para simular queda de conexão. */

@@ -200,11 +200,15 @@ function fakeAccount(server: ReturnType<typeof fakeServer>) {
     },
     joinHousehold: async () => {},
     createInvite: async () => 'ABC',
+    removeMember: async () => {},
+    setMemberPermission: async () => {},
     leaveHousehold: async () => {
       state.household = null;
     },
     signUp: async () => ({ needsConfirmation: false }),
     signIn: async () => {},
+    requestPasswordReset: async () => {},
+    updatePassword: async () => {},
     signOut: async () => {
       state.user = null;
       state.household = null;

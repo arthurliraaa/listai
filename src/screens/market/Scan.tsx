@@ -6,6 +6,7 @@ import { isStoreCode, normalizeBarcode } from '../../domain/barcode';
 import { productDetail, suggestType } from '../../domain/market';
 import { pricedTypes, typeOfProduct } from '../../domain/prices';
 import type { Market } from '../../domain/types';
+import { useWakeLock } from '../../ui/useWakeLock';
 import { CartBar } from '../../ui/CartBar';
 import { BackLink, Screen } from '../../ui/layout';
 import { useMarkets } from '../../ui/market';
@@ -55,7 +56,7 @@ function NewCode({ code, market, onDone }: { code: string; market: Market; onDon
   return (
     <>
       <TypeCard name={title} detail={`Código ${code}`} action="Ler outro" onAction={onDone} />
-      <p className="text-muted text-[13px]">
+      <p className="text-muted text-sm">
         {result.status === 'found' ? (
           <>
             Confira o tipo. Dados do produto:{' '}
@@ -120,6 +121,7 @@ function Result({ code, market, onDone }: { code: string; market: Market; onDone
 }
 
 export function Scan() {
+  useWakeLock(true);
   const [params, setParams] = useSearchParams();
   const code = normalizeBarcode(params.get('codigo') ?? '');
   const { markets, current } = useMarkets();

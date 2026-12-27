@@ -47,3 +47,40 @@ test('projeto que exige confirmar o e-mail: avisa e volta para "Entrar"', async 
     'true',
   );
 });
+
+test('esqueci a senha: pede o link, abre o link e troca a senha', async ({ browser }) => {
+  const server = createFakeSupabase('session');
+  const context = await browser.newContext({ serviceWorkers: 'block' });
+  await server.connect(context);
+  const page = await context.newPage();
+  const errors = watchErrors(page);
+  await page.goto('/');
+  await openHouse(page);
+  await page.getByRole('button', { name: 'Criar conta' }).first().click();
+  await create(page, 'senha-antiga');
+  await sees(page, 'Criar a casa');
+  await page.getByRole('button', { name: 'Sair da conta' }).click();
+
+  await page.getByRole('button', { name: 'Esqueci a senha' }).click();
+  await sees(page, 'Escreva seu e-mail');
+  await page.getByLabel('E-mail').fill('ana@teste.com');
+  await page.getByRole('button', { name: 'Esqueci a senha' }).click();
+  await sees(page, 'enviamos um link');
+
+  await page.goto(server.recoveryLink('ana@teste.com'));
+  await page.getByLabel('Nova senha').fill('curta');
+  await page.getByRole('button', { name: 'Salvar senha' }).click();
+  await sees(page, 'pelo menos 8 caracteres');
+  await page.getByLabel('Nova senha').fill('senha-nova-1');
+  await page.getByRole('button', { name: 'Salvar senha' }).click();
+  await sees(page, 'Senha trocada');
+  expect(server.password('ana@teste.com')).toBe('senha-nova-1');
+  expect(errors).toEqual([]);
+});
+
+test('link de senha vencido: explica e deixa pedir outro', async ({ browser }) => {
+  const page = await open(browser, 'session');
+  await page.goto('/casa/nova-senha');
+  await sees(page, 'Este link venceu');
+  await expect(page.getByRole('button', { name: 'Esqueci a senha' })).toBeVisible();
+});

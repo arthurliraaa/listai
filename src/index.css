@@ -61,6 +61,11 @@
   color-scheme: dark;
 }
 
+/* "Letras grandes": tudo é medido em rem, então texto e espaços crescem juntos. */
+:root[data-letras='grandes'] {
+  font-size: 118.75%;
+}
+
 @theme inline {
   --color-bg: var(--bg);
   --color-surface: var(--surface);
@@ -89,7 +94,7 @@
     height: 100%;
   }
   body {
-    @apply bg-bg text-ink font-sans text-[15px] leading-snug font-medium tabular-nums;
+    @apply bg-bg text-ink font-sans text-base leading-snug font-medium tabular-nums;
     -webkit-text-size-adjust: 100%;
   }
   h1,
@@ -97,7 +102,7 @@
     @apply font-display leading-tight font-medium wrap-anywhere;
   }
   h2 {
-    @apply text-[21px];
+    @apply text-[1.3125rem];
   }
   button,
   label:has(input[type='checkbox'], input[type='radio']) {

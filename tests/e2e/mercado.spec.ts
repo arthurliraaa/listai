@@ -59,7 +59,7 @@ test('uma feira completa: código, item sem código, carrinho, previsão e hist�
   await field.press('Enter');
   await field.fill('Banana');
   await field.press('Enter');
-  await sees(page, '2 itens sem preço anterior');
+  await sees(page, 'Anote preços para ver a previsão');
 
   await openTab(page, 'Escanear produto');
   await sees(page, 'Em qual mercado você está?');

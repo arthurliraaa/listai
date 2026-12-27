@@ -29,7 +29,7 @@ export function NoCode() {
     >
       {current && (
         <div className="flex items-center justify-between gap-3">
-          <span className="text-muted text-[13px] font-bold">Comprando em</span>
+          <span className="text-muted text-sm font-bold">Comprando em</span>
           <MarketSelect markets={markets} current={current} onNew={() => setAdding(true)} />
         </div>
       )}

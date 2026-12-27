@@ -105,7 +105,7 @@ function Form({ initial }: { initial?: Plan }) {
             onChange={(e) => setLimit(e.target.value)}
           />
         </Field>
-        <p className="text-muted text-[13px]">
+        <p className="text-muted text-sm">
           Passar do limite só avisa. A feira com data mais próxima usa primeiro o que há em casa.
         </p>
         {error && (

@@ -79,7 +79,7 @@ export function PasteRecipe({ onRead }: { onRead: (recipe: ImportedRecipe) => vo
           </button>
         </>
       )}
-      <p role="status" className="text-muted px-1.5 text-[13px] empty:hidden">
+      <p role="status" className="text-muted px-1.5 text-sm empty:hidden">
         {message}
       </p>
     </div>

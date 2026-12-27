@@ -13,7 +13,22 @@ export function getTheme(): Theme {
 
 const dark = () => matchMedia('(prefers-color-scheme: dark)');
 
+const LARGE_KEY = 'feira.letras';
+export const SIZES = [
+  { id: 'normal', name: 'Normais' },
+  { id: 'grandes', name: 'Grandes' },
+] as const;
+export type Size = (typeof SIZES)[number]['id'];
+
+export const getSize = (): Size => (localStorage.getItem(LARGE_KEY) === 'grandes' ? 'grandes' : 'normal');
+
+export function setSize(size: Size) {
+  localStorage.setItem(LARGE_KEY, size);
+  applyTheme();
+}
+
 export function applyTheme() {
+  document.documentElement.dataset.letras = getSize();
   const theme = getTheme();
   const root = document.documentElement;
   if (theme === 'auto') delete root.dataset.theme;

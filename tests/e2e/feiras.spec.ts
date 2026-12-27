@@ -137,6 +137,15 @@ test('comprar uma feira: enviar, atualizar, finalizar, concluir e reabrir', asyn
   await expect(page.getByTestId('done-plan')).toContainText('Depois');
   await shot(page, 'feiras-concluidas');
   await page.getByTestId('done-plan').click();
+  await page.getByRole('button', { name: 'Repetir feira' }).click();
+  await expect(page.getByRole('button', { name: 'Concluir feira' })).toBeVisible();
+  await page.getByRole('link', { name: 'Voltar às feiras' }).click();
+  // Com uma aberta de mesmo nome, repetir de novo avisa em vez de duplicar.
+  await page.getByTestId('done-plan').click();
+  await page.getByRole('button', { name: 'Repetir feira' }).click();
+  await expect(page.getByText('Já existe uma feira aberta com esse nome')).toBeVisible();
+  await page.getByRole('link', { name: 'Voltar às feiras' }).click();
+  await page.getByTestId('done-plan').click();
   await page.getByRole('button', { name: 'Reabrir feira' }).click();
   await expect(page.getByRole('button', { name: 'Concluir feira' })).toBeVisible();
 

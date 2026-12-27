@@ -14,19 +14,23 @@ import {
 import { formatMoney } from '../domain/money';
 import { cartOf, sumTotal } from '../domain/prices';
 import { SECTOR_NAMES, STATUS_NAMES } from '../domain/sectors';
+import { listText } from '../domain/share';
 import { setInCart } from '../domain/shopping';
+import { suggest } from '../domain/suggest';
 import type { Item } from '../domain/types';
+import { FinishButton } from '../ui/FinishButton';
 import { Art } from '../ui/Art';
 import { ForecastCard, useForecast } from '../ui/ForecastCard';
 import { Heading, Screen } from '../ui/layout';
 import { ListTabs } from '../ui/ListTabs';
 import { useMarkets } from '../ui/market';
 import { MarketSelect, NewMarketForm } from '../ui/MarketPicker';
-import { EmptyState, itemPath } from '../ui/parts';
+import { Chip, EmptyState, STATUS_TONE, Tag, itemPath } from '../ui/parts';
 import { useSession } from '../ui/session';
 import { styles } from '../ui/styles';
 import { useToast } from '../ui/toastContext';
 import { useActions } from '../ui/useActions';
+import { useWakeLock } from '../ui/useWakeLock';
 
 export function ShoppingList() {
   const session = useSession();
@@ -42,9 +46,23 @@ export function ShoppingList() {
   const list = alive(items).filter(isOnList);
   const checked = list.filter((i) => i.checked);
 
+  useWakeLock(checked.length > 0);
+  const suggestions = suggest(items, prices, draft, 4);
+
+  function share() {
+    const text = listText(session.store.all('items'));
+    // Onde não há o menu de compartilhar do celular, abre o WhatsApp direto.
+    if (navigator.share) void navigator.share({ text }).catch(() => {});
+    else window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noopener');
+  }
+
   function add(event: FormEvent) {
     event.preventDefault();
-    const name = draft.trim();
+    addName(draft);
+  }
+
+  function addName(typed: string) {
+    const name = typed.trim();
     if (!name) return;
     const existing = findByName(session.store.all('items'), name);
     if (existing && isOnList(existing)) {
@@ -75,7 +93,7 @@ export function ShoppingList() {
         : [
             formatQuantity(item.quantity, item.unit),
             item.brand,
-            item.status === 'tem' ? 'adicionado à lista' : STATUS_NAMES[item.status].toLowerCase(),
+            item.status === 'tem' && 'adicionado à lista',
             market && nameOf(market),
           ]
     )
@@ -102,7 +120,12 @@ export function ShoppingList() {
           </span>
           <span className="flex min-w-0 flex-col wrap-anywhere">
             <strong className={item.checked ? 'text-muted line-through' : ''}>{item.name}</strong>
-            <span className="text-muted text-[13px]">{detail}</span>
+            {detail && <span className="text-muted text-sm">{detail}</span>}
+            {!item.listNote && item.status !== 'tem' && (
+              <span className="self-start">
+                <Tag tone={STATUS_TONE[item.status]}>{STATUS_NAMES[item.status]}</Tag>
+              </span>
+            )}
           </span>
         </Link>
         {own.length > 0 ? (
@@ -144,9 +167,7 @@ export function ShoppingList() {
       footer={
         checked.length > 0 && (
           <div className="flex flex-col px-5.5 pt-1.5 pb-1">
-            <button type="button" className={styles.primary} onClick={() => actions.finish()}>
-              Finalizar compra ({checked.length})
-            </button>
+            <FinishButton label={`Finalizar compra (${checked.length})`} />
           </div>
         )
       }
@@ -159,7 +180,7 @@ export function ShoppingList() {
             to="/mercado"
             className="bg-on-fill text-fill flex h-12 shrink-0 items-center rounded-full px-5 text-sm font-extrabold"
           >
-            Comprar
+            Ir às compras
           </Link>
         </ForecastCard>
       )}
@@ -178,10 +199,19 @@ export function ShoppingList() {
           <Plus aria-hidden />
         </button>
       </form>
+      {suggestions.length > 0 && (
+        <div role="group" aria-label="Sugestões" className="flex flex-wrap gap-2">
+          {suggestions.map((name) => (
+            <Chip key={name} onClick={() => addName(name)}>
+              {name}
+            </Chip>
+          ))}
+        </div>
+      )}
       {list.length ? (
         groupBySector(list).map((group) => (
           <section key={group.sector}>
-            <h2 className="text-muted text-[15px]! font-semibold">{SECTOR_NAMES[group.sector]}</h2>
+            <h2 className="text-muted text-base! font-semibold">{SECTOR_NAMES[group.sector]}</h2>
             <ul>{group.items.map(row)}</ul>
           </section>
         ))
@@ -190,6 +220,11 @@ export function ShoppingList() {
           title="Nada para comprar"
           text="O que estiver acabando ou faltando aparece aqui. Você também pode adicionar pelo campo acima."
         />
+      )}
+      {list.length > checked.length && (
+        <button type="button" className={styles.text} onClick={share}>
+          Compartilhar lista
+        </button>
       )}
     </Screen>
   );

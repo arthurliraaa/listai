@@ -15,6 +15,7 @@ import {
   unitPrice,
 } from '../../domain/prices';
 import { removeFromCart } from '../../domain/shopping';
+import { FinishButton } from '../../ui/FinishButton';
 import { Art } from '../../ui/Art';
 import { ForecastCard } from '../../ui/ForecastCard';
 import { BackLink, Heading, Screen } from '../../ui/layout';
@@ -24,8 +25,10 @@ import { Change, priceLabel, quantityLabel } from '../../ui/priceParts';
 import { useSession } from '../../ui/session';
 import { styles } from '../../ui/styles';
 import { useActions } from '../../ui/useActions';
+import { useWakeLock } from '../../ui/useWakeLock';
 
 export function Cart() {
+  useWakeLock(true);
   const session = useSession();
   const actions = useActions();
   const { current, nameOf } = useMarkets();
@@ -53,9 +56,7 @@ export function Cart() {
       footer={
         (cart.length > 0 || unpriced.length > 0) && (
           <div className="flex flex-col px-5.5 pt-1.5 pb-[calc(env(safe-area-inset-bottom,0px)+14px)]">
-            <button type="button" className={styles.primary} onClick={() => actions.finish()}>
-              Finalizar compra e guardar em casa
-            </button>
+            <FinishButton label="Finalizar compra e guardar em casa" />
           </div>
         )
       }
@@ -85,7 +86,7 @@ export function Cart() {
                 />
                 <span className="flex min-w-0 flex-1 flex-col wrap-anywhere">
                   <strong>{name}</strong>
-                  <span className="text-muted text-xs">
+                  <span className="text-muted text-sm">
                     {[
                       product?.brand,
                       `${quantityLabel(price)} × ${priceLabel(price)}`,
@@ -95,7 +96,7 @@ export function Cart() {
                       .join(' · ')}
                   </span>
                   {before && (
-                    <span className="text-muted text-xs">
+                    <span className="text-muted text-sm">
                       antes {priceLabel(before)} · {nameOf(before.marketId)}
                     </span>
                   )}
@@ -122,7 +123,7 @@ export function Cart() {
 
       {unpriced.length > 0 && (
         <section>
-          <h2 className="text-muted text-[15px]! font-semibold">Pegos sem preço</h2>
+          <h2 className="text-muted text-base! font-semibold">Pegos sem preço</h2>
           <ul>
             {unpriced.map((item) => (
               <li key={item.id}>
@@ -131,7 +132,7 @@ export function Cart() {
                   className="border-line flex min-h-13 items-center justify-between gap-2.5 border-b"
                 >
                   <strong className="min-w-0 wrap-anywhere">{item.name}</strong>
-                  <span className="text-accent shrink-0 text-[13px] font-extrabold">Informar preço</span>
+                  <span className="text-accent shrink-0 text-sm font-extrabold">Informar preço</span>
                 </Link>
               </li>
             ))}

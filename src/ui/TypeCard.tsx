@@ -19,7 +19,7 @@ export function TypeCard({
       <Art name={artFor({ name, sector: guess(name)?.sector ?? 'mercearia' })} size={44} />
       <span className="flex min-w-0 flex-1 flex-col wrap-anywhere">
         <strong>{name}</strong>
-        {detail && <span className="text-muted text-xs">{detail}</span>}
+        {detail && <span className="text-muted text-sm">{detail}</span>}
       </span>
       <button type="button" className={`${styles.text} shrink-0`} onClick={onAction}>
         {action}

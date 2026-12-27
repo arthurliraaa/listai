@@ -92,8 +92,12 @@ export function createSession({ storage, remote, newId }: Options) {
     const nextHousehold = nextUser ? await remote.household() : null;
     const before = JSON.stringify([user, household]);
     user = nextUser;
-    if ((nextHousehold?.id ?? null) !== (household?.id ?? null)) open(nextHousehold);
-    else household = nextHousehold;
+    if ((nextHousehold?.id ?? null) !== (household?.id ?? null)) {
+      // O servidor diz que a pessoa não está mais na casa (foi removida): os dados dela saem do aparelho.
+      const old = nextUser && household ? store : null;
+      open(nextHousehold);
+      old?.destroy();
+    } else household = nextHousehold;
     remember();
     if (JSON.stringify([user, household]) !== before) emit();
     await sync?.run();
@@ -150,6 +154,8 @@ export function createSession({ storage, remote, newId }: Options) {
       if (!needsConfirmation) await refresh();
       return { needsConfirmation };
     },
+    requestPasswordReset: (email: string) => server().requestPasswordReset(email),
+    updatePassword: (password: string) => server().updatePassword(password),
     async createHousehold(name: string, displayName: string) {
       await server().createHousehold(name, displayName);
       await refresh();
@@ -161,6 +167,17 @@ export function createSession({ storage, remote, newId }: Options) {
     createInvite() {
       if (!household) throw new Error('Entre em uma casa primeiro.');
       return server().createInvite(household.id);
+    },
+
+    async removeMember(userId: string) {
+      if (!household) return;
+      await server().removeMember(household.id, userId);
+      await refresh();
+    },
+    async setMemberPermission(userId: string, allowed: boolean) {
+      if (!household) return;
+      await server().setMemberPermission(household.id, userId, allowed);
+      await refresh();
     },
 
     /** O que ficou guardado só neste aparelho e pode ir para a casa. */

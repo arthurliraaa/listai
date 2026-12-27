@@ -1,3 +1,4 @@
+import type { Member } from '../../data/remote';
 import { useState } from 'react';
 import { useSession } from '../../ui/session';
 import { styles } from '../../ui/styles';
@@ -103,13 +104,11 @@ function Invite() {
     <div className={`${styles.card} flex flex-col gap-2.5`}>
       <h2>Convite</h2>
       <p className="font-display text-center text-3xl tracking-widest wrap-anywhere select-all">{code}</p>
-      <p className="text-muted text-[13px]">
-        Vale por 7 dias. Envie só para quem mora ou faz a feira com você.
-      </p>
+      <p className="text-muted text-sm">Vale por 7 dias. Envie só para quem mora ou faz a feira com você.</p>
       <input
         readOnly
         aria-label="Link do convite"
-        className="bg-bg min-h-12 w-full rounded-full px-4 text-[13px]"
+        className="bg-bg min-h-12 w-full rounded-full px-4 text-sm"
         value={link}
         onFocus={(e) => e.target.select()}
       />
@@ -120,11 +119,61 @@ function Invite() {
   );
 }
 
+/** Uma pessoa da casa, com o que eu posso fazer a respeito dela. */
+function MemberRow({ member }: { member: Member }) {
+  const session = useSession();
+  const { busy, error, run } = useTask();
+  const [confirming, setConfirming] = useState(false);
+  const myId = session.user?.id;
+  const me = session.household!.members.find((m) => m.userId === myId);
+  const other = member.userId !== myId && member.role !== 'owner';
+  const canRemove = other && Boolean(me?.canManage);
+  const canGrant = canRemove && (me!.role === 'owner' || member.invitedBy === myId);
+  return (
+    <li className="border-line flex min-h-13.5 flex-wrap items-center justify-between gap-x-2.5 border-b text-sm last:border-b-0">
+      <strong>
+        {member.name}
+        {member.userId === myId ? ' (você)' : ''}
+      </strong>
+      <span className="text-muted">{member.role === 'owner' ? 'criou a casa' : ''}</span>
+      {canGrant && (
+        <label className="flex min-h-11 basis-full items-center gap-2.5">
+          <input
+            type="checkbox"
+            className="size-5 accent-[#5e7f58]"
+            aria-label={`${member.name} pode convidar e remover`}
+            disabled={busy}
+            checked={Boolean(member.canManage)}
+            onChange={(e) => void run(() => session.setMemberPermission(member.userId, e.target.checked))}
+          />
+          Pode convidar e remover
+        </label>
+      )}
+      {canRemove && (
+        <button
+          type="button"
+          disabled={busy}
+          className={styles.textDanger}
+          onClick={() => {
+            if (!confirming) setConfirming(true);
+            else void run(() => session.removeMember(member.userId));
+          }}
+        >
+          {confirming ? `Toque de novo para remover ${member.name}` : `Remover ${member.name}`}
+        </button>
+      )}
+      <ErrorText message={error} />
+    </li>
+  );
+}
+
 export function Members() {
   const session = useSession();
   const { busy, error, run } = useTask();
   const [confirming, setConfirming] = useState(false);
   const household = session.household!;
+  const me = household.members.find((m) => m.userId === session.user?.id);
+  const canManage = me?.canManage ?? me?.role === 'owner';
   const waiting = session.unsent();
   const status =
     SYNC_TEXT[session.syncStatus] ??
@@ -137,20 +186,17 @@ export function Members() {
       <ImportLocal />
       <ul className={`${styles.card} py-1!`}>
         {household.members.map((m) => (
-          <li
-            key={m.userId}
-            className="border-line flex min-h-13.5 flex-wrap items-center justify-between gap-x-2.5 border-b text-sm last:border-b-0"
-          >
-            <strong>
-              {m.name}
-              {m.userId === session.user?.id ? ' (você)' : ''}
-            </strong>
-            <span className="text-muted">{m.role === 'owner' ? 'criou a casa' : ''}</span>
-          </li>
+          <MemberRow key={m.userId} member={m} />
         ))}
       </ul>
-      <Invite />
-      <p role="status" className="text-muted text-center text-[13px]">
+      {canManage ? (
+        <Invite />
+      ) : (
+        <p className="text-muted text-center text-sm">
+          Para convidar alguém, peça permissão a quem criou a casa.
+        </p>
+      )}
+      <p role="status" className="text-muted text-center text-sm">
         {status}
       </p>
       <button type="button" className={styles.text} onClick={() => void run(() => session.syncNow())}>

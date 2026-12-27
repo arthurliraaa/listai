@@ -68,11 +68,11 @@ export function Recipes() {
               className="bg-sage text-sage-ink flex items-center justify-between gap-3 rounded-[34px] py-5 pr-5 pl-6"
             >
               <span className="flex min-w-0 flex-col gap-1 wrap-anywhere">
-                <span className="text-xs font-extrabold">Aproveite o que vence</span>
+                <span className="text-sm font-extrabold">Aproveite o que vence</span>
                 <span className="font-display line-clamp-3 text-2xl leading-tight">
                   {suggestion.recipe.name}
                 </span>
-                <span className="text-xs">
+                <span className="text-sm">
                   {suggestion.item.name}: {suggestion.expiry.long.toLowerCase()}
                 </span>
               </span>
@@ -94,7 +94,7 @@ export function Recipes() {
                       <strong className="font-display line-clamp-2 text-lg font-semibold">
                         {recipe.name}
                       </strong>
-                      <span className="text-muted text-xs">
+                      <span className="text-muted text-sm">
                         {cents
                           ? `${formatMoney(cents)} para completar`
                           : plural(recipe.ingredients.length, 'ingrediente', 'ingredientes')}

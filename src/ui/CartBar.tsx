@@ -14,13 +14,13 @@ export function CartBar() {
         className="bg-fill text-on-fill flex items-center justify-between gap-3 rounded-3xl px-5 py-2.5"
       >
         <span className="flex flex-col">
-          <span className="text-xs font-semibold">
+          <span className="text-sm font-semibold">
             No carrinho, {plural(inCartCount, 'produto', 'produtos')}
           </span>
           <span className="font-display text-2xl">{formatMoney(inCart)}</span>
         </span>
         <span className="flex flex-col items-end">
-          <span className="text-xs font-semibold">Previsão da feira</span>
+          <span className="text-sm font-semibold">Previsão da feira</span>
           {/* Sem nenhum preço conhecido não há o que prever. */}
           <span className="font-display text-2xl">{total ? formatMoney(total) : '—'}</span>
         </span>

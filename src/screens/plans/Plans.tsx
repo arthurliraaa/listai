@@ -63,7 +63,7 @@ export function Plans() {
                     {limit !== 'none' && <Tag tone={LIMIT_TAG[limit].tone}>{LIMIT_TAG[limit].text}</Tag>}
                   </span>
                 </span>
-                <span className="text-muted text-xs">
+                <span className="text-muted text-sm">
                   {planDate(plan)}
                   {' · '}
                   {buying.length ? `${buying.length} para comprar` : 'nada para comprar'}
@@ -73,11 +73,11 @@ export function Plans() {
                     {!cents && unpriced ? '—' : formatMoney(cents)}
                   </span>
                   {plan.limitCents !== null && (
-                    <span className="text-muted text-xs">de {formatMoney(plan.limitCents)}</span>
+                    <span className="text-muted text-sm">de {formatMoney(plan.limitCents)}</span>
                   )}
                 </span>
                 {unpriced > 0 && (
-                  <span className="text-muted text-xs">
+                  <span className="text-muted text-sm">
                     {plural(unpriced, 'item sem preço', 'itens sem preço')} fora do valor
                   </span>
                 )}
@@ -100,7 +100,7 @@ export function Plans() {
                     className="flex min-h-14 flex-col justify-center wrap-anywhere"
                   >
                     <strong>{plan.name}</strong>
-                    <span className="text-muted text-xs">
+                    <span className="text-muted text-sm">
                       {shortDate(plan.doneOn!)}
                       {plan.forecastCents ? ` · previsão ${formatMoney(plan.forecastCents)}` : ''}
                       {total ? ` · compra ${formatMoney(total)}` : ''}

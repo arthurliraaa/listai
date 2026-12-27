@@ -18,8 +18,20 @@ export function useForecast() {
 
 /** Previsão da feira: o que já está no carrinho mais a estimativa do que falta. */
 export function ForecastCard({ children }: { children?: ReactNode }) {
-  const { total, inCart, remaining, missing, unknown, estimates, last } = useForecast();
+  const { total, inCart, remaining, unknown, estimates, last } = useForecast();
   if (!total && !unknown.length) return null;
+  if (!total)
+    return (
+      <section
+        aria-label="Previsão da feira"
+        className="bg-fill text-on-fill flex flex-wrap items-center justify-between gap-x-3 rounded-[28px] py-2 pr-2 pl-5"
+      >
+        <span className="min-w-0 flex-[1_1_10rem] py-1 text-sm font-bold">
+          Anote preços para ver a previsão
+        </span>
+        {children}
+      </section>
+    );
   // Só compara com a última feira quando nenhum item ficou sem preço.
   const change = last && total && !unknown.length ? percentChange(total, last.total) : null;
   return (
@@ -29,9 +41,9 @@ export function ForecastCard({ children }: { children?: ReactNode }) {
     >
       <div className="flex items-center justify-between gap-3">
         <div className="flex min-w-0 flex-col">
-          <span className="text-xs font-bold">Previsão da feira</span>
+          <span className="text-sm font-bold">Previsão da feira</span>
           <span className="font-display text-4xl leading-tight" data-testid="forecast-total">
-            {total ? formatMoney(total) : '—'}
+            {formatMoney(total)}
           </span>
         </div>
         {children}
@@ -43,7 +55,7 @@ export function ForecastCard({ children }: { children?: ReactNode }) {
         </div>
       )}
       {inCart > 0 && (
-        <div className="flex flex-wrap justify-between gap-x-2 text-xs font-bold">
+        <div className="flex flex-wrap justify-between gap-x-2 text-sm font-bold">
           <span>No carrinho {formatMoney(inCart)}</span>
           {estimates.size > 0 && (
             <span>
@@ -53,15 +65,15 @@ export function ForecastCard({ children }: { children?: ReactNode }) {
         </div>
       )}
       {change !== null && (
-        <span className="text-xs font-semibold">
+        <span className="text-sm font-semibold">
           {change === 0 ? 'Igual a' : `${change > 0 ? '▲' : '▼'} ${formatPercent(change)} sobre`}{' '}
           {formatMoney(last!.total)} de {shortDate(last!.happenedOn)}
         </span>
       )}
       {unknown.length > 0 && (
-        <span className="text-xs font-semibold">
+        <span className="text-sm font-semibold">
           {plural(unknown.length, 'item sem preço anterior ficou', 'itens sem preço anterior ficaram')} de
-          fora{missing.length === unknown.length && !inCart ? '. Anote preços para a previsão aparecer' : ''}.
+          fora.
         </span>
       )}
     </section>

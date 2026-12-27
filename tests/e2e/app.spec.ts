@@ -22,7 +22,9 @@ test('cadastro: atalho, sugestão, validações e texto seguro', async ({ page }
   await sees(page, 'Comece pela despensa');
   await shot(page, '01-inicio-vazio');
   await page.getByRole('button', { name: 'Arroz', exact: true }).click();
-  await sees(page, 'Arroz está na despensa');
+  await page.getByRole('button', { name: 'Detergente', exact: true }).click();
+  await page.getByRole('button', { name: 'Guardar 2 itens' }).click();
+  await sees(page, '2 itens guardados na despensa');
 
   await openTab(page, 'Despensa');
   await page.getByRole('link', { name: 'Adicionar alimento' }).click();

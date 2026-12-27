@@ -74,6 +74,7 @@ export function App({ session }: { session: Session }) {
               <Route path="/lista/feiras/:id" element={<PlanDetail />} />
               <Route path="/lista/feiras/:id/editar" element={<EditPlan />} />
               <Route path="/casa" element={<House />} />
+              <Route path="/casa/nova-senha" element={<House />} />
               <Route path="/mercado" element={<Scan />} />
               <Route path="/mercado/sem-codigo" element={<NoCode />} />
               <Route path="/carrinho" element={<Cart />} />

@@ -11,6 +11,9 @@ export interface Member {
   userId: string;
   name: string;
   role: 'owner' | 'member';
+  /** Pode convidar e remover. */
+  canManage?: boolean;
+  invitedBy?: string | null;
 }
 export interface Household {
   id: string;
@@ -33,11 +36,15 @@ export interface Remote {
   signUp(email: string, password: string): Promise<{ needsConfirmation: boolean }>;
   signIn(email: string, password: string): Promise<void>;
   signOut(): Promise<void>;
+  requestPasswordReset(email: string): Promise<void>;
+  updatePassword(password: string): Promise<void>;
   household(): Promise<Household | null>;
   createHousehold(name: string, displayName: string): Promise<void>;
   joinHousehold(code: string, displayName: string): Promise<void>;
   createInvite(householdId: string): Promise<string>;
   leaveHousehold(householdId: string): Promise<void>;
+  removeMember(householdId: string, userId: string): Promise<void>;
+  setMemberPermission(householdId: string, userId: string, allowed: boolean): Promise<void>;
   push<C extends CollectionName>(c: C, records: Collections[C][], householdId: string): Promise<void>;
   pull<C extends CollectionName>(c: C, householdId: string): Promise<Collections[C][]>;
   /** Avisa quando alguém da casa muda algo. Devolve a função que para de escutar. */
@@ -53,6 +60,8 @@ const MESSAGES: [RegExp, string][] = [
     /password should|weak.?password/i,
     'Senha fraca. Use 8 ou mais caracteres, com letra minúscula, letra maiúscula, número e símbolo (por exemplo ! ou @).',
   ],
+  [/should be different/i, 'A nova senha precisa ser diferente da anterior.'],
+  [/sem_permissao/i, 'Você não tem permissão para isso.'],
   [/convite_invalido/i, 'Convite inválido ou vencido. Peça um novo.'],
   [/casa_cheia/i, 'Essa casa já atingiu o limite de pessoas.'],
   [/limite_de_casas/i, 'Você atingiu o limite de casas.'],
@@ -105,6 +114,13 @@ export function createRemote(url: string, key: string): Remote {
       // "local": encerra só a sessão deste aparelho.
       await run(client.auth.signOut({ scope: 'local' }));
     },
+    async requestPasswordReset(email) {
+      const redirectTo = `${location.origin}/casa/nova-senha`;
+      await run(client.auth.resetPasswordForEmail(email, { redirectTo }));
+    },
+    async updatePassword(password) {
+      await run(client.auth.updateUser({ password }));
+    },
     async household() {
       const list = await rpc<Household[] | null>('my_households');
       return list?.[0] ?? null;
@@ -118,6 +134,12 @@ export function createRemote(url: string, key: string): Remote {
     createInvite: (householdId) => rpc<string>('create_invite', { p_household: householdId }),
     async leaveHousehold(householdId) {
       await rpc('leave_household', { p_household: householdId });
+    },
+    async removeMember(householdId, userId) {
+      await rpc('remove_member', { p_household: householdId, p_user: userId });
+    },
+    async setMemberPermission(householdId, userId, allowed) {
+      await rpc('set_member_permission', { p_household: householdId, p_user: userId, p_allowed: allowed });
     },
     async push(c, records, householdId) {
       const rows = records.map((r) => toRow(c, r, householdId));

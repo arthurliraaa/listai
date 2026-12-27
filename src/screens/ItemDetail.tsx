@@ -25,7 +25,7 @@ import { useActions } from '../ui/useActions';
 function Fact({ label, value }: { label: string; value: string }) {
   return (
     <div>
-      <dt className="text-muted text-xs">{label}</dt>
+      <dt className="text-muted text-sm">{label}</dt>
       <dd className="font-extrabold wrap-anywhere">{value}</dd>
     </div>
   );
@@ -78,7 +78,7 @@ export function ItemDetail() {
       <div className="flex flex-col items-center gap-1.5 text-center">
         <Blob name={artFor(item)} size={124} />
         <h1 className="text-3xl">{item.name}</h1>
-        <p className="text-muted text-[13px]">{itemSummary(item)}</p>
+        <p className="text-muted text-sm">{itemSummary(item)}</p>
       </div>
 
       {item.status !== 'falta' &&
@@ -89,12 +89,12 @@ export function ItemDetail() {
               <span className="font-bold">{expiry.date}</span>
             </div>
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <label htmlFor="alerta" className="text-[13px] font-bold">
+              <label htmlFor="alerta" className="text-sm font-bold">
                 Alerta de validade
               </label>
               <AlertSelect
                 id="alerta"
-                className="bg-surface text-ink min-h-11 rounded-full px-3.5 text-[13px] font-bold"
+                className="bg-surface text-ink min-h-11 rounded-full px-3.5 text-sm font-bold"
                 value={item.alertDays}
                 onChange={(alertDays) =>
                   change(
@@ -108,7 +108,7 @@ export function ItemDetail() {
         ) : (
           <Link
             to={edit}
-            className="border-muted flex items-center justify-between gap-2 rounded-[28px] border border-dashed px-5 py-4 text-[13px]"
+            className="border-muted flex items-center justify-between gap-2 rounded-[28px] border border-dashed px-5 py-4 text-sm"
           >
             <span>Validade não informada</span>
             <strong>Informar</strong>
@@ -193,7 +193,7 @@ export function ItemDetail() {
           {item.onList ? 'Tirar da lista de compras' : 'Colocar na lista de compras'}
         </button>
       ) : (
-        <p className="text-muted text-center text-[13px]">
+        <p className="text-muted text-center text-sm">
           Está na lista de compras porque a situação é "{STATUS_NAMES[item.status].toLowerCase()}".
         </p>
       )}
