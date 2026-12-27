@@ -1,8 +1,35 @@
-# 🛒 Listaí
+<div align="center">
 
-> A feira da casa no celular: o que há, o que está acabando, o que comprar e o que usar antes de vencer.
+<img src="public/icons/icon.svg" width="112" alt="Logo do Listaí: uma cesta com uma folha">
 
-**📲 Usar agora:** <https://listai-pi.vercel.app> · **🗺️ Plano do projeto:** [docs/projeto.md](docs/projeto.md)
+# Listaí
+
+**A feira da casa no celular:** o que há, o que está acabando,<br>o que comprar e o que usar antes de vencer.
+
+<p>
+  <a href="https://listai-pi.vercel.app"><b>📲 Usar agora</b></a> ·
+  <a href="docs/projeto.md">🗺️ Plano do projeto</a> ·
+  <a href="docs/supabase.md">⚙️ Configurar</a>
+</p>
+
+<p>
+  <img alt="PWA" src="https://img.shields.io/badge/PWA-34503A?style=flat-square&logo=pwa&logoColor=white">
+  <img alt="React 19" src="https://img.shields.io/badge/React_19-34503A?style=flat-square&logo=react&logoColor=white">
+  <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-34503A?style=flat-square&logo=typescript&logoColor=white">
+  <img alt="Tailwind CSS 4" src="https://img.shields.io/badge/Tailwind_CSS_4-34503A?style=flat-square&logo=tailwindcss&logoColor=white">
+  <img alt="Supabase" src="https://img.shields.io/badge/Supabase-34503A?style=flat-square&logo=supabase&logoColor=white">
+</p>
+
+<table>
+  <tr>
+    <td align="center" width="25%"><img src="docs/telas/inicio.png" alt="Tela Início"><br><b>Início</b><br><sub>o que usar primeiro</sub></td>
+    <td align="center" width="25%"><img src="docs/telas/despensa.png" alt="Tela Despensa"><br><b>Despensa</b><br><sub>o que há em casa</sub></td>
+    <td align="center" width="25%"><img src="docs/telas/lista.png" alt="Tela Lista"><br><b>Lista</b><br><sub>por setor do mercado</sub></td>
+    <td align="center" width="25%"><img src="docs/telas/receita.png" alt="Tela Receita"><br><b>Receita</b><br><sub>o que falta</sub></td>
+  </tr>
+</table>
+
+</div>
 
 O Listaí é um aplicativo web que se instala no celular (PWA). Ele ajuda quem cuida das compras a não esquecer item, não comprar repetido, não deixar comida estragar e saber quanto está gastando.
 
