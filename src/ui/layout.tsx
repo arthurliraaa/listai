@@ -1,25 +1,43 @@
-import { ChevronLeft, Leaf, Package, ScanBarcode, ShoppingBasket, Soup } from 'lucide-react';
+import {
+  ChevronLeft,
+  House,
+  Leaf,
+  Package,
+  ScanBarcode,
+  ShoppingBasket,
+  Soup,
+  Tags,
+  Wallet,
+} from 'lucide-react';
 import { useEffect, useRef, type ReactNode } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router';
 import { isoDate } from '../domain/dates';
 import { expiryAlerts } from '../domain/items';
+import { Logo } from './Logo';
 import { useSession } from './session';
 import { styles } from './styles';
+import { useDesktop } from './useDesktop';
 
-/** Cabeçalho, área que rola e barra de navegação. */
+/** No computador o conteúdo fica no centro, com a largura de --page; no celular ocupa a tela toda. */
+const gutter = 'px-[calc(max(0px,(100%-var(--page))/2)+1.375rem)]';
+
+/** Cabeçalho, área que rola e barra de navegação. `wide`: usa mais de uma coluna no computador. */
 export function Screen({
   title,
   header,
   children,
   footer,
   nav = false,
+  wide = false,
 }: {
   title: string;
   header: ReactNode;
   children: ReactNode;
   footer?: ReactNode;
   nav?: boolean;
+  wide?: boolean;
 }) {
+  const desktop = useDesktop();
   // O aviso do rodapé precisa saber a altura dos botões para não cobrir nenhum.
   const dock = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -33,19 +51,23 @@ export function Screen({
     };
   }, []);
   return (
-    <>
+    <div className={`flex min-h-0 min-w-0 flex-1 flex-col ${wide ? '[--page:72rem]' : '[--page:44rem]'}`}>
       <title>{`${title} · Listaí`}</title>
-      <header className="flex items-center gap-3.5 px-5.5 pt-[calc(env(safe-area-inset-top,0px)+20px)] pb-3">
+      <header
+        className={`flex items-center gap-3.5 ${gutter} pt-[calc(env(safe-area-inset-top,0px)+20px)] pb-3 lg:pt-8`}
+      >
         {header}
       </header>
-      <main className="flex min-h-0 flex-1 flex-col gap-3.5 overflow-y-auto overscroll-contain px-5.5 pt-2 pb-7 *:shrink-0">
+      <main
+        className={`flex min-h-0 flex-1 flex-col gap-3.5 overflow-y-auto overscroll-contain ${gutter} pt-2 pb-7 *:shrink-0 lg:pb-24`}
+      >
         {children}
       </main>
       <div ref={dock} className="shrink-0">
-        {footer}
-        {nav && <Nav />}
+        {footer && <div className="mx-auto w-full max-w-(--page)">{footer}</div>}
+        {nav && !desktop && <Nav />}
       </div>
-    </>
+    </div>
   );
 }
 
@@ -90,8 +112,64 @@ const ITEMS = [
   { to: '/receitas', label: 'Receitas', Icon: Soup },
 ];
 
+const useAlerts = () => expiryAlerts(useSession().store.all('items'), isoDate()).length;
+const homeLabel = (alerts: number) => (alerts ? `Início, ${alerts} com alerta de validade` : 'Início');
+
+const MORE = [
+  { to: '/precos', label: 'Preços', Icon: Tags },
+  { to: '/gastos', label: 'Gastos', Icon: Wallet },
+  { to: '/casa', label: 'Casa', Icon: House },
+];
+
+/** Menu lateral do computador. Fica à vista em todas as telas. */
+export function SideNav() {
+  const alerts = useAlerts();
+  const house = useSession().household;
+  const item = ({ to, label, Icon }: (typeof ITEMS)[number]) => (
+    <li key={to}>
+      <NavLink
+        to={to}
+        end={to === '/'}
+        aria-label={to === '/' ? homeLabel(alerts) : label}
+        className={({ isActive }) =>
+          `flex min-h-12 items-center gap-3 rounded-full px-4 font-bold ${
+            isActive ? 'bg-sage text-sage-ink' : 'text-muted hover:bg-surface hover:text-ink'
+          }`
+        }
+      >
+        <Icon aria-hidden size={21} strokeWidth={2} />
+        <span className="flex-1">{label}</span>
+        {to === '/' && alerts > 0 && (
+          <span
+            data-testid="alert-badge"
+            className="bg-berry text-berry-ink min-w-6 rounded-full px-1.5 text-center text-sm leading-6 font-extrabold"
+          >
+            {alerts}
+          </span>
+        )}
+      </NavLink>
+    </li>
+  );
+  return (
+    <nav
+      aria-label="Principal"
+      className="border-line flex w-62 shrink-0 flex-col gap-6 overflow-y-auto border-r px-4 py-7"
+    >
+      <Link to="/" aria-label="Listaí" className="flex items-center gap-2.5 px-2">
+        <Logo size={38} />
+        <span className="flex min-w-0 flex-col">
+          <span className="font-display text-2xl leading-tight">Listaí</span>
+          {house && <span className="text-muted truncate text-sm">{house.name}</span>}
+        </span>
+      </Link>
+      <ul className="flex flex-col gap-1">{ITEMS.map(item)}</ul>
+      <ul className="border-line flex flex-col gap-1 border-t pt-5">{MORE.map(item)}</ul>
+    </nav>
+  );
+}
+
 function Nav() {
-  const alerts = expiryAlerts(useSession().store.all('items'), isoDate()).length;
+  const alerts = useAlerts();
   return (
     <nav
       aria-label="Principal"
@@ -115,7 +193,7 @@ function Nav() {
             key={to}
             to={to}
             end={to !== '/lista'}
-            aria-label={to === '/' && alerts ? `${label}, ${alerts} com alerta de validade` : label}
+            aria-label={to === '/' ? homeLabel(alerts) : label}
             className={({ isActive }) =>
               `flex h-14.5 flex-col items-center justify-center gap-1 text-[min(0.875rem,3.9vw)] font-bold ${
                 isActive ? 'text-ink [&_svg]:stroke-[2.6]' : 'text-muted'

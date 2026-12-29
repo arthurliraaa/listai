@@ -41,6 +41,7 @@ Letras maiores e opção "Letras grandes", "Esqueci a senha", sugestões ao digi
 - **Despensa e Início:** situação pela etiqueta, filtro "Vencendo", três alertas no Início e a tela "Desperdício".
 - **Finalizar:** pergunta a validade de hortifrúti, açougue, frios e padaria (menos o que vai para o freezer).
 - **Geral:** "Voltar" leva à tela anterior, contorno dos campos com contraste de 3:1 e atalhos no ícone do app.
+- **Computador:** a partir de 1024 px, menu lateral em todas as telas (`SideNav`), Início, Lista, Despensa, Receitas, Feiras e painel em colunas, e as demais telas centralizadas. O celular continua sendo o foco.
 - **Ficou de fora:** aviso de validade com o app fechado e leitura do QR do cupom. Os dois precisam de um servidor, e o QR também de um cupom real para testar.
 
 ### Pendências

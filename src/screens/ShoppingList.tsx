@@ -204,6 +204,7 @@ export function ShoppingList() {
     <Screen
       title="Lista"
       nav
+      wide
       header={
         <>
           <Heading
@@ -215,113 +216,121 @@ export function ShoppingList() {
       }
       footer={
         checked.length > 0 && (
-          <div className="flex flex-col px-5.5 pt-1.5 pb-1">
+          <div className="flex flex-col px-5.5 pt-1.5 pb-1 lg:pb-6 lg:pl-[calc(24rem+1.75rem+1.375rem)]">
             <FinishButton label={`Finalizar compra (${checked.length})`} />
           </div>
         )
       }
     >
-      {!shopping && <ListTabs current="daily" />}
-      {adding && <NewMarketForm onDone={() => setAdding(false)} />}
-      {list.length > 0 && (
-        <ForecastCard compact={shopping}>
-          <Link
-            to="/mercado"
-            className="bg-on-fill text-fill flex h-12 shrink-0 items-center rounded-full px-5 text-sm font-extrabold"
-          >
-            {shopping ? 'Ler código' : 'Ir às compras'}
-          </Link>
-        </ForecastCard>
-      )}
-      <form className="flex gap-2.5" onSubmit={add}>
-        <input
-          className={styles.input}
-          maxLength={LIST_TEXT_MAX}
-          onPaste={paste}
-          autoComplete="off"
-          aria-label="Adicionar à lista"
-          placeholder="Ex.: 2 kg de arroz, leite"
-          enterKeyHint="done"
-          value={draft}
-          onChange={(e) => setDraft(e.target.value)}
-        />
-        <button type="submit" aria-label="Adicionar" className={styles.roundPrimary}>
-          <Plus aria-hidden />
-        </button>
-      </form>
-      <div aria-live="polite" className="empty:hidden">
-        {(entries.length > 1 || entries[0]?.note) && (
-          <p
-            className="bg-sage text-sage-ink rounded-2xl px-4 py-2.5 text-sm wrap-anywhere"
-            data-testid="preview"
-          >
-            <strong>Vai entrar:</strong> {entries.map(entryText).join(', ')}
-          </p>
-        )}
-      </div>
-      {due.length > 0 && (
-        <div role="group" aria-label="Hora de repor?" className="flex flex-col gap-2">
-          <h2 className="text-muted text-base! font-semibold">Hora de repor?</h2>
-          <div className="flex flex-wrap gap-2">
-            {due.map(({ item, every }) => (
-              <Chip
-                key={item.id}
-                onClick={() => {
-                  if (actions.change([toggleOnList(item, true)], `${item.name} entrou na lista.`))
-                    session.track('reposicao');
-                }}
+      <div className="flex flex-col gap-3.5 lg:grid lg:grid-cols-[24rem_1fr] lg:items-start lg:gap-7">
+        <div className="flex min-w-0 flex-col gap-3.5 lg:sticky lg:top-0">
+          {!shopping && <ListTabs current="daily" />}
+          {adding && <NewMarketForm onDone={() => setAdding(false)} />}
+          {list.length > 0 && (
+            <ForecastCard compact={shopping}>
+              <Link
+                to="/mercado"
+                className="bg-on-fill text-fill flex h-12 shrink-0 items-center rounded-full px-5 text-sm font-extrabold"
               >
-                {item.name} · {every === 1 ? 'todo dia' : `a cada ${every} dias`}
-              </Chip>
-            ))}
+                {shopping ? 'Ler código' : 'Ir às compras'}
+              </Link>
+            </ForecastCard>
+          )}
+          <form className="flex gap-2.5" onSubmit={add}>
+            <input
+              className={styles.input}
+              maxLength={LIST_TEXT_MAX}
+              onPaste={paste}
+              autoComplete="off"
+              aria-label="Adicionar à lista"
+              placeholder="Ex.: 2 kg de arroz, leite"
+              enterKeyHint="done"
+              value={draft}
+              onChange={(e) => setDraft(e.target.value)}
+            />
+            <button type="submit" aria-label="Adicionar" className={styles.roundPrimary}>
+              <Plus aria-hidden />
+            </button>
+          </form>
+          <div aria-live="polite" className="empty:hidden">
+            {(entries.length > 1 || entries[0]?.note) && (
+              <p
+                className="bg-sage text-sage-ink rounded-2xl px-4 py-2.5 text-sm wrap-anywhere"
+                data-testid="preview"
+              >
+                <strong>Vai entrar:</strong> {entries.map(entryText).join(', ')}
+              </p>
+            )}
           </div>
+          {due.length > 0 && (
+            <div role="group" aria-label="Hora de repor?" className="flex flex-col gap-2">
+              <h2 className="text-muted text-base! font-semibold">Hora de repor?</h2>
+              <div className="flex flex-wrap gap-2">
+                {due.map(({ item, every }) => (
+                  <Chip
+                    key={item.id}
+                    onClick={() => {
+                      if (actions.change([toggleOnList(item, true)], `${item.name} entrou na lista.`))
+                        session.track('reposicao');
+                    }}
+                  >
+                    {item.name} · {every === 1 ? 'todo dia' : `a cada ${every} dias`}
+                  </Chip>
+                ))}
+              </div>
+            </div>
+          )}
+          {suggestions.length > 0 && (
+            <div role="group" aria-label="Sugestões" className="flex flex-wrap gap-2">
+              {suggestions.map((name) => (
+                <Chip
+                  key={name}
+                  onClick={() => addAll([{ name, note: entries[0]?.note ?? null }]) && setDraft('')}
+                >
+                  {name}
+                </Chip>
+              ))}
+            </div>
+          )}
         </div>
-      )}
-      {suggestions.length > 0 && (
-        <div role="group" aria-label="Sugestões" className="flex flex-wrap gap-2">
-          {suggestions.map((name) => (
-            <Chip
-              key={name}
-              onClick={() => addAll([{ name, note: entries[0]?.note ?? null }]) && setDraft('')}
-            >
-              {name}
-            </Chip>
-          ))}
+        <div className="flex min-w-0 flex-col gap-3.5">
+          {list.length ? (
+            groupBySector(pending).map((group) => (
+              <section key={group.sector}>
+                <h2 className="text-muted text-base! font-semibold">{SECTOR_NAMES[group.sector]}</h2>
+                <ul>{group.items.map(row)}</ul>
+              </section>
+            ))
+          ) : (
+            <EmptyState
+              title="Nada para comprar"
+              text="O que estiver acabando ou faltando aparece aqui. Você também pode adicionar pelo campo acima."
+            />
+          )}
+          {list.length > 0 && !pending.length && (
+            <p className="text-muted">Tudo da lista já está no carrinho.</p>
+          )}
+          {moved.length > 0 && (
+            <section>
+              <button
+                type="button"
+                aria-expanded={showCart}
+                className="text-muted flex min-h-11 w-full items-center justify-between text-base font-semibold"
+                onClick={() => setShowCart(!showCart)}
+              >
+                No carrinho ({moved.length})
+                <ChevronDown aria-hidden size={20} className={showCart ? 'rotate-180' : ''} />
+              </button>
+              {showCart && <ul>{groupBySector(moved).flatMap((group) => group.items.map(row))}</ul>}
+            </section>
+          )}
+          {list.length > checked.length && (
+            <button type="button" className={styles.text} onClick={share}>
+              Compartilhar lista
+            </button>
+          )}
         </div>
-      )}
-      {list.length ? (
-        groupBySector(pending).map((group) => (
-          <section key={group.sector}>
-            <h2 className="text-muted text-base! font-semibold">{SECTOR_NAMES[group.sector]}</h2>
-            <ul>{group.items.map(row)}</ul>
-          </section>
-        ))
-      ) : (
-        <EmptyState
-          title="Nada para comprar"
-          text="O que estiver acabando ou faltando aparece aqui. Você também pode adicionar pelo campo acima."
-        />
-      )}
-      {list.length > 0 && !pending.length && <p className="text-muted">Tudo da lista já está no carrinho.</p>}
-      {moved.length > 0 && (
-        <section>
-          <button
-            type="button"
-            aria-expanded={showCart}
-            className="text-muted flex min-h-11 w-full items-center justify-between text-base font-semibold"
-            onClick={() => setShowCart(!showCart)}
-          >
-            No carrinho ({moved.length})
-            <ChevronDown aria-hidden size={20} className={showCart ? 'rotate-180' : ''} />
-          </button>
-          {showCart && <ul>{groupBySector(moved).flatMap((group) => group.items.map(row))}</ul>}
-        </section>
-      )}
-      {list.length > checked.length && (
-        <button type="button" className={styles.text} onClick={share}>
-          Compartilhar lista
-        </button>
-      )}
+      </div>
     </Screen>
   );
 }

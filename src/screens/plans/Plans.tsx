@@ -23,6 +23,7 @@ export function Plans() {
     <Screen
       title="Feiras planejadas"
       nav
+      wide
       header={
         <>
           <Heading
@@ -46,7 +47,7 @@ export function Plans() {
           </Link>
         </EmptyState>
       ) : (
-        <ul className="flex flex-col gap-3">
+        <ul className="flex flex-col gap-3 lg:grid lg:grid-cols-2">
           {reports.map(({ plan, buying, cents, unpriced, limit, overdue }) => (
             <li key={plan.id}>
               <Link

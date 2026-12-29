@@ -93,6 +93,8 @@ O Listaí é um aplicativo web que se instala no celular (PWA). Ele ajuda quem c
 | 🥄 **Medidas** | Xícara, copo e colheres viram ml e, nos ingredientes conhecidos, um peso aproximado. |
 | 🇺🇸 **Receitas em inglês** | *cups*, *tbsp*, *oz* e *lb* viram as medidas do app, ingredientes comuns ganham nome em português e °F aparece também em °C. O texto do preparo não é traduzido. |
 
+> 🖥️ Feito para o celular e adaptado ao computador, com menu na lateral e telas em colunas.
+>
 > 🌙 Tem tema claro e escuro, e funciona sem internet depois de publicado em HTTPS.
 
 ---

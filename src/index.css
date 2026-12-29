@@ -112,6 +112,12 @@
   label:has(input[type='checkbox'], input[type='radio']) {
     cursor: pointer;
   }
+  /* Resposta ao mouse. Opacidade, e não filtro, para não quebrar o link que cobre o cartão. */
+  @media (hover: hover) {
+    :is(a, button:not(:disabled)):hover {
+      opacity: 0.84;
+    }
+  }
   button:disabled {
     @apply cursor-progress opacity-55;
   }

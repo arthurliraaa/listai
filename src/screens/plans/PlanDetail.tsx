@@ -241,7 +241,7 @@ export function PlanDetail() {
         </>
       }
       footer={
-        <div className="grid grid-cols-2 gap-2 px-5.5 pt-1.5 pb-[calc(env(safe-area-inset-bottom,0px)+12px)]">
+        <div className="grid grid-cols-2 gap-2 px-5.5 pt-1.5 pb-[calc(env(safe-area-inset-bottom,0px)+12px)] lg:pb-6">
           <button type="button" className={styles.primary} onClick={() => setSheet({ kind: 'recipe' })}>
             Adicionar receita
           </button>

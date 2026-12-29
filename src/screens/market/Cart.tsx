@@ -55,7 +55,7 @@ export function Cart() {
       }
       footer={
         (cart.length > 0 || unpriced.length > 0) && (
-          <div className="flex flex-col px-5.5 pt-1.5 pb-[calc(env(safe-area-inset-bottom,0px)+14px)]">
+          <div className="flex flex-col px-5.5 pt-1.5 pb-[calc(env(safe-area-inset-bottom,0px)+14px)] lg:pb-6">
             <FinishButton label="Finalizar compra e guardar em casa" />
           </div>
         )

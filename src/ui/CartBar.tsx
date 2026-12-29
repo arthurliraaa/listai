@@ -7,7 +7,7 @@ import { plural } from './syncText';
 export function CartBar() {
   const { inCart, inCartCount, total } = useForecast();
   return (
-    <div className="px-5.5 pt-1.5 pb-[calc(env(safe-area-inset-bottom,0px)+14px)]">
+    <div className="px-5.5 pt-1.5 pb-[calc(env(safe-area-inset-bottom,0px)+14px)] lg:pb-6">
       <Link
         to="/carrinho"
         aria-label="Ver carrinho e previsão"

@@ -58,7 +58,7 @@ function Detail({ recipe }: { recipe: Recipe }) {
         </>
       }
       footer={
-        <div className="flex flex-col px-5.5 pt-1.5 pb-[calc(env(safe-area-inset-bottom,0px)+8px)]">
+        <div className="flex flex-col px-5.5 pt-1.5 pb-[calc(env(safe-area-inset-bottom,0px)+8px)] lg:pb-6">
           {buying.length > 0 &&
             (listed ? (
               <Link to="/lista" className={styles.primary}>

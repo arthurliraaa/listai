@@ -53,6 +53,7 @@ export function Pantry() {
     <Screen
       title="Despensa"
       nav
+      wide
       header={
         <>
           <Heading title="Despensa" />
@@ -79,7 +80,7 @@ export function Pantry() {
             value={query}
             onChange={(e) => set('q', e.target.value)}
           />
-          <div className="-m-0.5 flex gap-2 overflow-x-auto p-0.5 [scrollbar-width:none]">
+          <div className="-m-0.5 flex gap-2 overflow-x-auto p-0.5 [scrollbar-width:none] lg:flex-wrap">
             <Chip
               pressed={status !== '' && !byExpiry}
               onClick={() => set('status', status && !byExpiry ? '' : 'repor')}
@@ -100,7 +101,7 @@ export function Pantry() {
               </Chip>
             ))}
           </div>
-          <div className="grid grid-cols-2 gap-3 max-[340px]:grid-cols-1">
+          <div className="grid grid-cols-2 gap-3 max-[340px]:grid-cols-1 lg:grid-cols-[repeat(auto-fill,minmax(12.5rem,1fr))]">
             {list.map((item) => (
               <div
                 key={item.id}

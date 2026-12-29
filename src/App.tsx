@@ -28,6 +28,8 @@ import { ShoppingList } from './screens/ShoppingList';
 import { Spending } from './screens/Spending';
 import { Waste } from './screens/Waste';
 import { rememberPlace } from './ui/lastPlace';
+import { SideNav } from './ui/layout';
+import { useDesktop } from './ui/useDesktop';
 import { SessionContext, useSession } from './ui/session';
 import { useToast } from './ui/toastContext';
 import { ToastProvider } from './ui/ToastProvider';
@@ -78,6 +80,7 @@ function Watch() {
 function Pages() {
   const session = useSession();
   const { pathname, search, state } = useLocation();
+  const desktop = useDesktop();
   const from = (state as { from?: string } | null)?.from ?? '/';
 
   if (!session.ready) return <Splash />;
@@ -103,7 +106,8 @@ function Pages() {
       </Column>
     );
   return (
-    <Column>
+    <div className="mx-auto flex h-dvh max-w-130 flex-col lg:max-w-none lg:flex-row">
+      {desktop && <SideNav />}
       <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/despensa" element={<Pantry />} />
@@ -132,7 +136,7 @@ function Pages() {
         <Route path="/entrar" element={<Navigate to={from} replace />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
-    </Column>
+    </div>
   );
 }
 

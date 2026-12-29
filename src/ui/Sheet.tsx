@@ -19,7 +19,7 @@ export function Sheet({
       aria-label={title}
       onClose={onClose}
       onClick={(e) => e.target === ref.current && onClose()}
-      className="bg-bg text-ink m-auto mb-0 max-h-[88dvh] w-full max-w-130 overflow-y-auto rounded-t-[32px] p-0 backdrop:bg-black/45"
+      className="bg-bg text-ink m-auto mb-0 max-h-[88dvh] w-full max-w-130 overflow-y-auto rounded-t-[32px] p-0 lg:mb-auto lg:rounded-[32px] backdrop:bg-black/45"
     >
       <div className="flex flex-col gap-3.5 px-5.5 pt-5 pb-[calc(env(safe-area-inset-bottom,0px)+12px)]">
         <h2>{title}</h2>

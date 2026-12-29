@@ -30,6 +30,7 @@ export function Recipes() {
     <Screen
       title="Receitas"
       nav
+      wide
       header={
         <>
           <Heading
@@ -79,7 +80,7 @@ export function Recipes() {
               <Blob name={recipeArt(suggestion.recipe)} size={52} />
             </Link>
           )}
-          <ul className="flex flex-col gap-3">
+          <ul className="flex flex-col gap-3 lg:grid lg:grid-cols-2">
             {shown.map((recipe) => {
               const { buying, check, cents } = summary(checkRecipe(recipe, 1, pantry));
               return (

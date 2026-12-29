@@ -109,6 +109,7 @@ export function Admin() {
   return (
     <Screen
       title="Uso do Listaí"
+      wide
       header={
         <>
           <BackLink to="/casa" label="Voltar à casa" />
@@ -125,7 +126,7 @@ export function Admin() {
       {current?.error && <EmptyState title="Não foi possível abrir" text={current.error} />}
       {metrics && (
         <>
-          <dl className="grid grid-cols-2 gap-3">
+          <dl className="grid grid-cols-2 gap-3 lg:grid-cols-3">
             {(
               [
                 ['Usaram no período', metrics.active, `de ${plural(metrics.accounts, 'conta', 'contas')}`],
@@ -133,7 +134,10 @@ export function Admin() {
                 ['Casas', metrics.houses, `${metrics.sharedHouses} com 2 ou mais pessoas`],
               ] as const
             ).map(([label, value, note]) => (
-              <div key={label} className={`${styles.card} flex flex-col first:col-span-2`}>
+              <div
+                key={label}
+                className={`${styles.card} flex flex-col first:col-span-2 lg:first:col-span-1`}
+              >
                 <dt className="text-muted text-sm">{label}</dt>
                 <dd className="font-display text-4xl leading-tight">{value}</dd>
                 <dd className="text-muted text-sm">{note}</dd>
@@ -141,10 +145,10 @@ export function Admin() {
             ))}
           </dl>
           {metrics.tools.length ? (
-            <>
+            <div className="flex flex-col gap-3.5 lg:grid lg:grid-cols-2 lg:items-start">
               <Bars title="O que mais fazem" kind="action" tools={metrics.tools} />
               <Bars title="Telas mais abertas" kind="screen" tools={metrics.tools} />
-            </>
+            </div>
           ) : (
             <EmptyState
               title="Ainda sem registros"
