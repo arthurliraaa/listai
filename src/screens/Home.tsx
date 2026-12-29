@@ -1,15 +1,25 @@
-import { ArrowRight, ChevronRight, Users } from 'lucide-react';
+import {
+  ArrowRight,
+  ChevronRight,
+  Package,
+  RefreshCw,
+  Tags,
+  Trash2,
+  Users,
+  Wallet,
+  type LucideIcon,
+} from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 import { artFor } from '../domain/catalog';
 import { greeting, isoDate, longDate, monthName } from '../domain/dates';
 import { monthSummary } from '../domain/events';
-import { alive, counts, expiryAlerts, expiryInfo } from '../domain/items';
+import { alive, counts, expiryAlerts, expiryInfo, isOnList } from '../domain/items';
 import { formatMoney } from '../domain/money';
 import { suggestRecipe } from '../domain/recipes';
 import { monthlySpending } from '../domain/spending';
 import { StarterPicker } from '../ui/StarterPicker';
-import { Blob } from '../ui/Art';
+import { Art, Blob } from '../ui/Art';
 import { useForecast } from '../ui/ForecastCard';
 import { recipePath, usePantry } from '../ui/recipes';
 import { Screen } from '../ui/layout';
@@ -21,18 +31,32 @@ import { hasLocal } from './house/local';
 import { NextPlan } from './plans/NextPlan';
 
 const ALERTS_SHOWN = 3;
+const ARTS_SHOWN = 5;
 
-function Row({ to, title, children }: { to: string; title: string; children: ReactNode }) {
+function Row({
+  to,
+  title,
+  Icon,
+  children,
+}: {
+  to: string;
+  title: string;
+  Icon: LucideIcon;
+  children: ReactNode;
+}) {
   return (
     <Link
       to={to}
-      className="border-line flex min-h-13.5 items-center gap-1.5 border-b text-sm last:border-b-0"
+      className="border-line press flex min-h-15 items-center gap-3 border-b text-sm last:border-b-0"
     >
+      <span className="bg-sage text-sage-ink flex size-9.5 shrink-0 items-center justify-center rounded-full">
+        <Icon aria-hidden size={18} />
+      </span>
       <span className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-x-2.5">
         <strong>{title}</strong>
         {children}
       </span>
-      <ChevronRight aria-hidden size={18} className="text-muted -mr-1.5 shrink-0" />
+      <ChevronRight aria-hidden size={18} className="text-muted -mr-1.5 -ml-1.5 shrink-0" />
     </Link>
   );
 }
@@ -49,6 +73,10 @@ export function Home() {
   const { total: amount } = useForecast();
   const spent = monthlySpending(session.store.all('prices'), today, 1)[0]!.cents;
   const recipe = suggestRecipe(session.store.all('recipes'), usePantry());
+
+  const list = items.filter(isOnList);
+  const inCart = list.filter((i) => i.checked).length;
+  const arts = [...new Set(list.map(artFor))].slice(0, ARTS_SHOWN);
 
   const quick = alive(items).length < 6 && <StarterPicker />;
 
@@ -104,7 +132,7 @@ export function Home() {
         </>
       ) : (
         <div className="flex flex-col gap-3.5 lg:grid lg:grid-cols-[1.15fr_1fr] lg:items-start lg:gap-7">
-          <div className="flex min-w-0 flex-col gap-3.5">
+          <div className="stagger flex min-w-0 flex-col gap-3.5">
             {alerts.length > 0 ? (
               <section className="flex flex-col gap-2.5">
                 <div className="flex items-center justify-between gap-2.5">
@@ -122,7 +150,7 @@ export function Home() {
                     </span>
                   )}
                 </div>
-                <div className="grid grid-cols-3 gap-2.5">
+                <div className="stagger grid grid-cols-3 gap-2.5">
                   {alerts.slice(0, ALERTS_SHOWN).map((item) => {
                     const expiry = expiryInfo(item, today)!;
                     return (
@@ -130,7 +158,7 @@ export function Home() {
                         key={item.id}
                         to={itemPath(item)}
                         data-testid="alert-card"
-                        className={`${styles.card} flex flex-col items-center gap-2 px-1.5! py-3.5! text-center text-sm`}
+                        className={`${styles.card} lift flex flex-col items-center gap-2 px-1.5! py-3.5! text-center text-sm`}
                       >
                         <Blob name={artFor(item)} size={48} />
                         <strong className="max-w-full truncate">{item.name}</strong>
@@ -149,7 +177,7 @@ export function Home() {
             {recipe && (
               <Link
                 to={recipePath(recipe.recipe)}
-                className="bg-sage text-sage-ink flex min-h-14 items-center justify-between gap-2.5 rounded-[28px] px-5 py-2 text-sm font-bold"
+                className="lift bg-sage text-sage-ink flex min-h-14 items-center justify-between gap-2.5 rounded-[28px] px-5 py-2 text-sm font-bold"
               >
                 <span className="min-w-0 wrap-anywhere">
                   {recipe.recipe.name} aproveita: {recipe.item.name.toLocaleLowerCase('pt-BR')}
@@ -160,49 +188,82 @@ export function Home() {
 
             <Link
               to="/lista"
-              className="bg-fill text-on-fill flex items-center justify-between gap-3 rounded-[32px] px-5.5 py-5"
+              className="lift group bg-fill text-on-fill flex flex-col gap-4 rounded-[32px] px-5.5 py-5"
             >
-              <span className="flex flex-col">
-                <span className="text-sm">{amount ? 'Próxima feira, previsão' : 'Próxima feira'}</span>
-                <span className="font-display text-4xl leading-tight">
-                  {amount
-                    ? formatMoney(amount)
-                    : total.onList
-                      ? plural(total.onList, 'item', 'itens')
-                      : 'Lista vazia'}
+              <span className="flex items-center justify-between gap-3">
+                <span className="flex flex-col">
+                  <span className="text-sm">{amount ? 'Próxima feira, previsão' : 'Próxima feira'}</span>
+                  <span className="font-display text-4xl leading-tight">
+                    {amount
+                      ? formatMoney(amount)
+                      : total.onList
+                        ? plural(total.onList, 'item', 'itens')
+                        : 'Lista vazia'}
+                  </span>
+                  <span className="text-sm">
+                    {amount
+                      ? `${plural(total.onList, 'item', 'itens')} na lista`
+                      : total.onList
+                        ? 'na lista de compras'
+                        : 'nada para repor agora'}
+                  </span>
                 </span>
-                <span className="text-sm">
-                  {amount
-                    ? `${plural(total.onList, 'item', 'itens')} na lista`
-                    : total.onList
-                      ? 'na lista de compras'
-                      : 'nada para repor agora'}
+                <span className="bg-on-fill text-fill flex size-13 shrink-0 items-center justify-center rounded-full">
+                  <ArrowRight
+                    aria-hidden
+                    size={22}
+                    className="group-hover:translate-x-1 motion-safe:transition-transform"
+                  />
                 </span>
               </span>
-              <span className="bg-on-fill text-fill flex size-13 shrink-0 items-center justify-center rounded-full">
-                <ArrowRight aria-hidden size={22} />
-              </span>
+              {arts.length > 0 && (
+                <span className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+                  <span aria-hidden className="stagger flex -space-x-2">
+                    {arts.map((art) => (
+                      <span
+                        key={art}
+                        className="bg-bg border-fill flex size-11 items-center justify-center rounded-full border-2"
+                      >
+                        <Art name={art} size={26} />
+                      </span>
+                    ))}
+                  </span>
+                  {inCart > 0 && (
+                    <span className="text-sm font-bold">
+                      {inCart} de {list.length} no carrinho
+                    </span>
+                  )}
+                </span>
+              )}
+              {inCart > 0 && (
+                <span aria-hidden className="bg-on-fill/25 h-2 overflow-hidden rounded-full">
+                  <span
+                    className="grow-x bg-on-fill block h-full rounded-full"
+                    style={{ width: `${(inCart / list.length) * 100}%` }}
+                  />
+                </span>
+              )}
             </Link>
 
             <NextPlan />
           </div>
           <div className="flex min-w-0 flex-col gap-3.5">
             <div className={`${styles.card} py-1!`}>
-              <Row to="/despensa?status=repor" title="Repor em casa">
+              <Row to="/despensa?status=repor" title="Repor em casa" Icon={RefreshCw}>
                 <span className="text-muted">
                   {total.acabando} acabando · {total.falta} faltando
                 </span>
               </Row>
-              <Row to="/despensa" title="Na despensa">
+              <Row to="/despensa" title="Na despensa" Icon={Package}>
                 <span className="text-muted">{plural(total.total, 'item', 'itens')}</span>
               </Row>
-              <Row to="/gastos" title={`Gastos em ${monthName(today)}`}>
+              <Row to="/gastos" title={`Gastos em ${monthName(today)}`} Icon={Wallet}>
                 <span className="text-muted">{formatMoney(spent)}</span>
               </Row>
-              <Row to="/precos" title="Preços e mercados">
+              <Row to="/precos" title="Preços e mercados" Icon={Tags}>
                 <span className="text-muted">ver histórico</span>
               </Row>
-              <Row to="/desperdicio" title={`Desperdício em ${monthName(today)}`}>
+              <Row to="/desperdicio" title={`Desperdício em ${monthName(today)}`} Icon={Trash2}>
                 <span className={waste ? 'text-berry-ink font-bold' : 'text-muted'}>
                   {waste ? plural(waste, 'registro', 'registros') : 'nenhum'}
                 </span>

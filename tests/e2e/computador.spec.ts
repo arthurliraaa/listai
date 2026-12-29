@@ -38,7 +38,7 @@ test('menu lateral, colunas e nenhuma rolagem lateral', async ({ page }) => {
   await menu.getByRole('link', { name: 'Despensa' }).click();
   const tops = await page
     .getByTestId('tile')
-    .evaluateAll((tiles) => tiles.map((t) => Math.round(t.getBoundingClientRect().top)));
+    .evaluateAll((tiles) => tiles.map((t) => (t as HTMLElement).offsetTop));
   expect(tops.filter((top) => top === tops[0]).length).toBeGreaterThanOrEqual(4);
   await shot(page, 'pc-despensa');
   await page.getByRole('button', { name: 'Mudar a situação de Arroz' }).click();

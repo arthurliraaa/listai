@@ -37,7 +37,7 @@ function Bars({ title, kind, tools }: { title: string; kind: UsageEvent['kind'];
             </span>
             <span aria-hidden className="bg-line h-2.5 rounded-full">
               <span
-                className="bg-accent block h-full rounded-full"
+                className="grow-x bg-accent block h-full rounded-full"
                 style={{ width: `${Math.max((r.times / highest) * 100, 2)}%` }}
               />
             </span>

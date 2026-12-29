@@ -79,7 +79,7 @@ export function Spending() {
                 >
                   {m.cents > 0 && (
                     <span
-                      className="bg-accent mx-auto w-full max-w-9 rounded-t-[4px] opacity-45 group-aria-pressed:opacity-100"
+                      className="grow-y bg-accent mx-auto w-full max-w-9 rounded-t-[4px] opacity-45 group-aria-pressed:opacity-100"
                       style={{ height: `${Math.max((m.cents / highest) * 100, 3)}%` }}
                     />
                   )}

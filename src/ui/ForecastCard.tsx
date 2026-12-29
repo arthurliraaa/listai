@@ -63,8 +63,14 @@ export function ForecastCard({ compact, children }: { compact?: boolean; childre
       </div>
       {inCart > 0 && remaining > 0 && (
         <div aria-hidden className="flex h-2.5 gap-0.5">
-          <span className="bg-on-fill rounded-full" style={{ flex: `${inCart} 1 0` }} />
-          <span className="bg-on-fill rounded-full opacity-35" style={{ flex: `${remaining} 1 0` }} />
+          <span
+            className="bg-on-fill rounded-full motion-safe:transition-[flex-grow] motion-safe:duration-500"
+            style={{ flex: `${inCart} 1 0` }}
+          />
+          <span
+            className="bg-on-fill rounded-full motion-safe:transition-[flex-grow] motion-safe:duration-500 opacity-35"
+            style={{ flex: `${remaining} 1 0` }}
+          />
         </div>
       )}
       {inCart > 0 && (

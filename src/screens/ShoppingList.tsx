@@ -152,7 +152,7 @@ export function ShoppingList() {
       <li
         key={item.id}
         data-testid="list-row"
-        className={`border-line flex min-h-14.5 items-center gap-1 border-b last:border-b-0 ${leaving.has(item.id) ? 'leaving' : ''}`}
+        className={`border-line flex min-h-14.5 items-center gap-1 border-b last:border-b-0 ${leaving.has(item.id) ? 'leaving' : 'arrive'}`}
       >
         <label className="-ml-2.5 flex h-13 w-11 shrink-0 items-center justify-center">
           <input
@@ -319,7 +319,11 @@ export function ShoppingList() {
                 onClick={() => setShowCart(!showCart)}
               >
                 No carrinho ({moved.length})
-                <ChevronDown aria-hidden size={20} className={showCart ? 'rotate-180' : ''} />
+                <ChevronDown
+                  aria-hidden
+                  size={20}
+                  className={`motion-safe:transition-transform ${showCart ? 'rotate-180' : ''}`}
+                />
               </button>
               {showCart && <ul>{groupBySector(moved).flatMap((group) => group.items.map(row))}</ul>}
             </section>

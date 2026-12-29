@@ -47,13 +47,13 @@ export function Plans() {
           </Link>
         </EmptyState>
       ) : (
-        <ul className="flex flex-col gap-3 lg:grid lg:grid-cols-2">
+        <ul className="stagger flex flex-col gap-3 lg:grid lg:grid-cols-2">
           {reports.map(({ plan, buying, cents, unpriced, limit, overdue }) => (
             <li key={plan.id}>
               <Link
                 to={planPath(plan)}
                 data-testid="plan-card"
-                className={`${styles.card} flex flex-col gap-1`}
+                className={`${styles.card} lift flex flex-col gap-1`}
               >
                 <span className="flex flex-wrap items-center justify-between gap-2">
                   <strong className="font-display min-w-0 text-lg font-semibold wrap-anywhere">

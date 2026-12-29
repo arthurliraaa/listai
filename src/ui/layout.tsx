@@ -9,11 +9,12 @@ import {
   Tags,
   Wallet,
 } from 'lucide-react';
-import { useEffect, useRef, type ReactNode } from 'react';
-import { Link, NavLink, useNavigate } from 'react-router';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { Link, NavLink, useNavigate, useNavigationType } from 'react-router';
 import { isoDate } from '../domain/dates';
 import { expiryAlerts } from '../domain/items';
 import { Logo } from './Logo';
+import { Mark } from './Mark';
 import { useSession } from './session';
 import { styles } from './styles';
 import { useDesktop } from './useDesktop';
@@ -38,6 +39,13 @@ export function Screen({
   wide?: boolean;
 }) {
   const desktop = useDesktop();
+  const type = useNavigationType();
+  // Só vale na chegada: a tela aberta não se mexe de novo.
+  const [enter] = useState(() => {
+    const state = window.history.state as { idx?: number } | null;
+    if (type === 'POP' && (state?.idx ?? 0) > 0) return 'back';
+    return nav ? 'rise' : 'forward';
+  });
   // O aviso do rodapé precisa saber a altura dos botões para não cobrir nenhum.
   const dock = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -51,15 +59,18 @@ export function Screen({
     };
   }, []);
   return (
-    <div className={`flex min-h-0 min-w-0 flex-1 flex-col ${wide ? '[--page:72rem]' : '[--page:44rem]'}`}>
+    <div
+      data-enter={enter}
+      className={`flex min-h-0 min-w-0 flex-1 flex-col ${wide ? '[--page:72rem]' : '[--page:44rem]'}`}
+    >
       <title>{`${title} · Listaí`}</title>
       <header
-        className={`flex items-center gap-3.5 ${gutter} pt-[calc(env(safe-area-inset-top,0px)+20px)] pb-3 lg:pt-8`}
+        className={`stagger flex items-center gap-3.5 ${gutter} pt-[calc(env(safe-area-inset-top,0px)+20px)] pb-3 lg:pt-8`}
       >
         {header}
       </header>
       <main
-        className={`flex min-h-0 flex-1 flex-col gap-3.5 overflow-y-auto overscroll-contain ${gutter} pt-2 pb-7 *:shrink-0 lg:pb-24`}
+        className={`stagger flex min-h-0 flex-1 flex-col gap-3.5 overflow-x-hidden overflow-y-auto overscroll-contain ${gutter} pt-2 pb-7 *:shrink-0 lg:pb-24`}
       >
         {children}
       </main>
@@ -132,20 +143,25 @@ export function SideNav() {
         end={to === '/'}
         aria-label={to === '/' ? homeLabel(alerts) : label}
         className={({ isActive }) =>
-          `flex min-h-12 items-center gap-3 rounded-full px-4 font-bold ${
-            isActive ? 'bg-sage text-sage-ink' : 'text-muted hover:bg-surface hover:text-ink'
+          `press relative flex min-h-12 items-center gap-3 rounded-full px-4 font-bold ${
+            isActive ? 'text-sage-ink' : 'text-muted hover:bg-surface hover:text-ink'
           }`
         }
       >
-        <Icon aria-hidden size={21} strokeWidth={2} />
-        <span className="flex-1">{label}</span>
-        {to === '/' && alerts > 0 && (
-          <span
-            data-testid="alert-badge"
-            className="bg-berry text-berry-ink min-w-6 rounded-full px-1.5 text-center text-sm leading-6 font-extrabold"
-          >
-            {alerts}
-          </span>
+        {({ isActive }) => (
+          <>
+            {isActive && <Mark className="inset-0" />}
+            <Icon aria-hidden size={21} strokeWidth={2} />
+            <span className="flex-1">{label}</span>
+            {to === '/' && alerts > 0 && (
+              <span
+                data-testid="alert-badge"
+                className="bg-berry text-berry-ink min-w-6 rounded-full px-1.5 text-center text-sm leading-6 font-extrabold"
+              >
+                {alerts}
+              </span>
+            )}
+          </>
         )}
       </NavLink>
     </li>
@@ -153,7 +169,7 @@ export function SideNav() {
   return (
     <nav
       aria-label="Principal"
-      className="border-line flex w-62 shrink-0 flex-col gap-6 overflow-y-auto border-r px-4 py-7"
+      className="border-line isolate flex w-62 shrink-0 flex-col gap-6 overflow-y-auto border-r px-4 py-7"
     >
       <Link to="/" aria-label="Listaí" className="flex items-center gap-2.5 px-2">
         <Logo size={38} />
@@ -173,7 +189,7 @@ function Nav() {
   return (
     <nav
       aria-label="Principal"
-      className="bg-surface shadow-soft mx-2 mt-1.5 mb-[calc(env(safe-area-inset-bottom,0px)+14px)] grid h-17.5 shrink-0 grid-cols-[repeat(5,auto)] items-center justify-between rounded-full px-3"
+      className="bg-surface shadow-soft isolate mx-2 mt-1.5 mb-[calc(env(safe-area-inset-bottom,0px)+14px)] grid h-17.5 shrink-0 grid-cols-[repeat(5,auto)] items-center justify-between rounded-full px-3"
     >
       {ITEMS.map(({ to, label, Icon }) =>
         to === '/mercado' ? (
@@ -181,7 +197,7 @@ function Nav() {
             key={to}
             to={to}
             aria-label={label}
-            className="text-ink flex h-14.5 flex-col items-center justify-center gap-1 text-[min(0.875rem,3.9vw)] font-bold"
+            className="press text-ink flex h-14.5 flex-col items-center justify-center gap-1 text-[min(0.875rem,3.9vw)] font-bold"
           >
             <span className={`${styles.roundPrimary} my-[calc((22px-2.25rem)/2)] size-9!`}>
               <Icon aria-hidden size={20} />
@@ -195,23 +211,28 @@ function Nav() {
             end={to !== '/lista'}
             aria-label={to === '/' ? homeLabel(alerts) : label}
             className={({ isActive }) =>
-              `flex h-14.5 flex-col items-center justify-center gap-1 text-[min(0.875rem,3.9vw)] font-bold ${
+              `press flex h-14.5 flex-col items-center justify-center gap-1 text-[min(0.875rem,3.9vw)] font-bold ${
                 isActive ? 'text-ink [&_svg]:stroke-[2.6]' : 'text-muted'
               }`
             }
           >
-            <span className="relative">
-              <Icon aria-hidden size={22} strokeWidth={1.8} />
-              {to === '/' && alerts > 0 && (
-                <span
-                  data-testid="alert-badge"
-                  className="bg-berry text-berry-ink absolute -top-1.5 -right-3 min-w-4.5 rounded-full px-1 text-center text-sm leading-4.5 font-extrabold"
-                >
-                  {alerts}
+            {({ isActive }) => (
+              <>
+                <span className="relative">
+                  {isActive && <Mark className="-inset-x-3.5 -inset-y-1" />}
+                  <Icon aria-hidden size={22} strokeWidth={1.8} />
+                  {to === '/' && alerts > 0 && (
+                    <span
+                      data-testid="alert-badge"
+                      className="pop bg-berry text-berry-ink absolute -top-1.5 -right-3 min-w-4.5 rounded-full px-1 text-center text-sm leading-4.5 font-extrabold"
+                    >
+                      {alerts}
+                    </span>
+                  )}
                 </span>
-              )}
-            </span>
-            {label}
+                {label}
+              </>
+            )}
           </NavLink>
         ),
       )}

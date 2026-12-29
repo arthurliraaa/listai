@@ -56,7 +56,8 @@ export function PriceChart({ prices, label }: { prices: Price[]; label: string }
         <polyline
           points={points.map((p) => `${x(p.happenedOn)},${y(p.cents)}`).join(' ')}
           fill="none"
-          className="stroke-accent"
+          pathLength={1}
+          className="draw stroke-accent"
           strokeWidth="2"
           strokeLinejoin="round"
           strokeLinecap="round"

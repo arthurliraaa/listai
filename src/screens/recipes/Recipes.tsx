@@ -66,7 +66,7 @@ export function Recipes() {
             <Link
               to={recipePath(suggestion.recipe)}
               data-testid="recipe-suggestion"
-              className="bg-sage text-sage-ink flex items-center justify-between gap-3 rounded-[34px] py-5 pr-5 pl-6"
+              className="lift bg-sage text-sage-ink flex items-center justify-between gap-3 rounded-[34px] py-5 pr-5 pl-6"
             >
               <span className="flex min-w-0 flex-col gap-1 wrap-anywhere">
                 <span className="text-sm font-extrabold">Aproveite o que vence</span>
@@ -80,7 +80,7 @@ export function Recipes() {
               <Blob name={recipeArt(suggestion.recipe)} size={52} />
             </Link>
           )}
-          <ul className="flex flex-col gap-3 lg:grid lg:grid-cols-2">
+          <ul className="stagger flex flex-col gap-3 lg:grid lg:grid-cols-2">
             {shown.map((recipe) => {
               const { buying, check, cents } = summary(checkRecipe(recipe, 1, pantry));
               return (
@@ -88,7 +88,7 @@ export function Recipes() {
                   <Link
                     to={recipePath(recipe)}
                     data-testid="recipe-card"
-                    className={`${styles.card} flex min-h-22 items-center gap-3.5 px-4!`}
+                    className={`${styles.card} lift flex min-h-22 items-center gap-3.5 px-4!`}
                   >
                     <Blob name={recipeArt(recipe)} size={42} />
                     <span className="flex min-w-0 flex-1 flex-col wrap-anywhere">

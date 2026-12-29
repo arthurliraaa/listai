@@ -118,6 +118,24 @@
       opacity: 0.84;
     }
   }
+  @media (prefers-reduced-motion: no-preference) {
+    a,
+    button,
+    input,
+    select,
+    summary {
+      transition:
+        background-color 0.18s,
+        border-color 0.18s,
+        color 0.18s,
+        opacity 0.18s,
+        scale 0.2s var(--ease),
+        translate 0.25s var(--ease);
+    }
+    details[open] > :not(summary) {
+      animation: rise 0.3s var(--ease) backwards;
+    }
+  }
   button:disabled {
     @apply cursor-progress opacity-55;
   }
@@ -168,18 +186,235 @@
 
 /* A linha marcada some aos poucos antes de ir para "No carrinho". */
 @utility leaving {
+  overflow: hidden;
   @media (prefers-reduced-motion: no-preference) {
     animation: leaving 0.45s ease-in forwards;
   }
 }
 @keyframes leaving {
+  0%,
   45% {
+    min-height: 3.625rem;
+    max-height: 8rem;
     opacity: 1;
     transform: none;
   }
+  70% {
+    max-height: 4.5rem;
+    opacity: 0;
+    transform: translateX(16px);
+  }
+  to {
+    min-height: 0;
+    max-height: 0;
+    opacity: 0;
+    transform: translateX(16px);
+  }
+}
+
+/*
+ * Movimento. Tudo é curto, acontece uma vez e some para quem pede menos movimento no aparelho.
+ * As entradas usam `transform`; o toque e o mouse usam `scale` e `translate`, para não brigarem.
+ */
+:root {
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+/* De onde a tela chega: abas sobem, telas internas vêm da direita, voltar vem da esquerda. */
+[data-enter='forward'] {
+  --dx: 18px;
+  --dy: 0px;
+}
+[data-enter='back'] {
+  --dx: -18px;
+  --dy: 0px;
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translate(var(--dx, 0), var(--dy, 12px));
+  }
+}
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+@keyframes vanish {
   to {
     opacity: 0;
-    transform: translateX(12px);
+    transform: translateY(10px);
+  }
+}
+@keyframes sheet-up {
+  from {
+    transform: translateY(100%);
+  }
+}
+@keyframes sheet-zoom {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.96);
+  }
+}
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes grow-x {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes grow-y {
+  from {
+    transform: scaleY(0);
+  }
+}
+@keyframes draw {
+  from {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes bob {
+  to {
+    transform: translateY(-10px) rotate(6deg);
+  }
+}
+
+/* Os filhos entram um depois do outro. */
+@utility stagger {
+  @media (prefers-reduced-motion: no-preference) {
+    & > :not(dialog) {
+      animation: rise 0.42s var(--ease) backwards;
+    }
+    & > :nth-child(2) {
+      animation-delay: 40ms;
+    }
+    & > :nth-child(3) {
+      animation-delay: 80ms;
+    }
+    & > :nth-child(4) {
+      animation-delay: 120ms;
+    }
+    & > :nth-child(5) {
+      animation-delay: 160ms;
+    }
+    & > :nth-child(6) {
+      animation-delay: 200ms;
+    }
+    & > :nth-child(n + 7) {
+      animation-delay: 240ms;
+    }
+  }
+}
+@utility arrive {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: arrive 0.32s var(--ease) backwards;
+  }
+}
+@utility pop {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: pop 0.45s cubic-bezier(0.3, 1.5, 0.6, 1) backwards;
+  }
+}
+/* `--life` é quanto tempo o aviso fica na tela. */
+@utility toast {
+  @media (prefers-reduced-motion: no-preference) {
+    animation:
+      rise 0.32s var(--ease) backwards,
+      vanish 0.2s ease-in calc(var(--life) - 0.2s) forwards;
+  }
+}
+@utility sheet {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: sheet-up 0.36s var(--ease);
+    &::backdrop {
+      animation: fade 0.25s;
+    }
+    @media (min-width: 64rem) {
+      animation-name: sheet-zoom;
+    }
+    &[data-closing] {
+      animation: sheet-up 0.2s ease-in reverse forwards;
+      &::backdrop {
+        animation: fade 0.2s reverse forwards;
+      }
+      @media (min-width: 64rem) {
+        animation-name: sheet-zoom;
+      }
+    }
+  }
+}
+@utility grow-x {
+  @media (prefers-reduced-motion: no-preference) {
+    transform-origin: left;
+    animation: grow-x 0.7s var(--ease) 0.1s backwards;
+  }
+}
+@utility grow-y {
+  @media (prefers-reduced-motion: no-preference) {
+    transform-origin: bottom;
+    animation: grow-y 0.6s var(--ease) 0.1s backwards;
+  }
+}
+/* A linha precisa de pathLength={1}. */
+@utility draw {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: draw 0.9s var(--ease) 0.1s backwards;
+  }
+}
+@utility bob {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: bob 2.8s ease-in-out infinite alternate;
+  }
+}
+/* Aparece conforme a página rola. Onde o navegador não sabe fazer isso, já está visível. */
+@utility reveal {
+  @media (prefers-reduced-motion: no-preference) {
+    @supports (animation-timeline: view()) {
+      --dy: 36px;
+      animation: rise linear backwards;
+      animation-timeline: view();
+      animation-range: entry 0% entry 90%;
+    }
+  }
+}
+/* Botão que afunda um pouco ao toque. */
+@utility press {
+  @media (prefers-reduced-motion: no-preference) {
+    &:active:not(:disabled) {
+      scale: 0.96;
+    }
+  }
+}
+/* Cartão que abre algo: sobe com o mouse e afunda ao toque. */
+@utility lift {
+  @media (prefers-reduced-motion: no-preference) {
+    transition:
+      scale 0.2s var(--ease),
+      translate 0.25s var(--ease);
+    &:active {
+      scale: 0.98;
+    }
+    @media (hover: hover) {
+      &:hover {
+        translate: 0 -3px;
+        opacity: 1;
+      }
+    }
   }
 }
 

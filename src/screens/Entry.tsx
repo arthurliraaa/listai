@@ -14,8 +14,10 @@ import { Setup } from './house/Setup';
 export function Splash() {
   return (
     <div role="status" className="flex h-dvh flex-col items-center justify-center gap-3">
-      <Logo size={84} />
-      <span className="font-display text-3xl">Listaí</span>
+      <span className="pop">
+        <Logo size={84} />
+      </span>
+      <span className="arrive font-display text-3xl">Listaí</span>
       <span className="sr-only">Abrindo…</span>
     </div>
   );

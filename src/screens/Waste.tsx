@@ -45,7 +45,7 @@ export function Waste() {
                   <span>{m.wasted || ''}</span>
                   <span
                     aria-hidden
-                    className={`w-full max-w-9 rounded-t-[4px] ${m.wasted ? 'bg-berry-ink' : 'bg-line'}`}
+                    className={`grow-y w-full max-w-9 rounded-t-[4px] ${m.wasted ? 'bg-berry-ink' : 'bg-line'}`}
                     style={{ height: m.wasted ? `${(m.wasted / highest) * 60}%` : '2px' }}
                   />
                   <span className="text-muted">

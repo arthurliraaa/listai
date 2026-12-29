@@ -101,12 +101,12 @@ export function Pantry() {
               </Chip>
             ))}
           </div>
-          <div className="grid grid-cols-2 gap-3 max-[340px]:grid-cols-1 lg:grid-cols-[repeat(auto-fill,minmax(12.5rem,1fr))]">
+          <div className="stagger grid grid-cols-2 gap-3 max-[340px]:grid-cols-1 lg:grid-cols-[repeat(auto-fill,minmax(12.5rem,1fr))]">
             {list.map((item) => (
               <div
                 key={item.id}
                 data-testid="tile"
-                className={`${styles.card} relative flex flex-col gap-1 px-4! py-3.5! wrap-anywhere`}
+                className={`${styles.card} lift relative flex flex-col gap-1 px-4! py-3.5! wrap-anywhere`}
               >
                 <span className="mb-1 flex items-start justify-between gap-1">
                   <Blob name={artFor(item)} size={36} />

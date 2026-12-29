@@ -3,10 +3,10 @@ import { expect, type BrowserContext, type Page } from '@playwright/test';
 
 const SHOTS = process.env.SHOTS;
 
-export async function shot(page: Page, name: string) {
+export async function shot(page: Page, name: string, fullPage = false) {
   if (!SHOTS) return;
   mkdirSync(SHOTS, { recursive: true });
-  await page.screenshot({ path: `${SHOTS}/${name}.png`, animations: 'disabled' });
+  await page.screenshot({ path: `${SHOTS}/${name}.png`, animations: 'disabled', fullPage });
 }
 
 /** Guarda erros de JavaScript e do console; cada teste confere no final. */

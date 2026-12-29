@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import { ToastContext, type ShowToast, type ToastAction } from './toastContext';
 
 interface Toast {
@@ -6,6 +6,8 @@ interface Toast {
   message: string;
   action?: ToastAction;
 }
+
+const life = (toast: Toast) => (toast.action ? 7000 : 4000);
 
 /** Aviso curto no rodapé, com um botão opcional (por exemplo "Desfazer"). */
 export function ToastProvider({ children }: { children: ReactNode }) {
@@ -17,7 +19,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!toast) return;
-    const timer = setTimeout(() => setToast(null), toast.action ? 7000 : 4000);
+    const timer = setTimeout(() => setToast(null), life(toast));
     return () => clearTimeout(timer);
   }, [toast]);
 
@@ -31,7 +33,9 @@ export function ToastProvider({ children }: { children: ReactNode }) {
         {toast && (
           // Aviso sem botão deixa o toque passar para o que está embaixo.
           <div
-            className={`bg-ink text-bg shadow-soft flex min-h-13 max-w-120 items-center gap-2.5 rounded-full py-2 pl-5 text-sm font-bold ${
+            key={toast.id}
+            style={{ '--life': `${life(toast)}ms` } as CSSProperties}
+            className={`toast bg-ink text-bg shadow-soft flex min-h-13 max-w-120 items-center gap-2.5 rounded-full py-2 pl-5 text-sm font-bold ${
               toast.action ? 'pointer-events-auto pr-2.5' : 'pr-5'
             }`}
           >

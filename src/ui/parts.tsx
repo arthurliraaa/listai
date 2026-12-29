@@ -46,7 +46,7 @@ export function Chip({
       type="button"
       aria-pressed={pressed}
       onClick={onClick}
-      className="border-edge aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-bg min-h-11 shrink-0 rounded-full border px-4 text-sm font-bold"
+      className="press border-edge aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-bg min-h-11 shrink-0 rounded-full border px-4 text-sm font-bold"
     >
       {children}
     </button>
@@ -82,7 +82,7 @@ export function Segmented<T extends string>({
           type="button"
           aria-pressed={value === o.id}
           onClick={() => onChange(o.id)}
-          className={`min-h-11 rounded-full text-sm font-bold ${selected[o.tone ?? 'ink']}`}
+          className={`press min-h-11 rounded-full text-sm font-bold ${selected[o.tone ?? 'ink']}`}
         >
           {o.name}
         </button>
