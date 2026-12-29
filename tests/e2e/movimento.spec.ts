@@ -67,3 +67,12 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const) {
     });
   });
 }
+
+test('a abertura aparece e sai da frente sozinha', async ({ page }) => {
+  await onDevice(page);
+  const errors = watchErrors(page);
+  await page.goto('/');
+  await expect(page.locator('#abertura')).toBeVisible();
+  await expect(page.locator('#abertura')).toHaveCount(0, { timeout: 4000 });
+  expect(errors).toEqual([]);
+});

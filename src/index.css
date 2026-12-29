@@ -288,6 +288,101 @@
     stroke-dashoffset: 0;
   }
 }
+/* Abertura: a cestinha recebe as compras. */
+#abertura {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: 'Fraunces Variable', Georgia, serif;
+  font-size: 1.875rem;
+  pointer-events: none;
+  animation: desiste 0s 8s forwards; /* se o app falhar, não fica presa na frente */
+  & svg {
+    overflow: visible;
+  }
+  & .alca {
+    fill: none;
+    stroke: var(--accent);
+    stroke-width: 24;
+    stroke-linecap: round;
+  }
+  & .cesta {
+    fill: var(--fill);
+    stroke: var(--fill);
+    stroke-width: 14;
+    stroke-linejoin: round;
+    transform-origin: 256px 406px;
+  }
+  & .ripas {
+    stroke: var(--on-fill);
+    stroke-linecap: round;
+  }
+  & circle {
+    fill: var(--berry-ink);
+  }
+  & .folha {
+    fill: var(--accent);
+  }
+  & rect {
+    fill: var(--honey-ink);
+  }
+  & .compra {
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+}
+#abertura.saindo {
+  opacity: 0;
+  transition: opacity 0.35s;
+}
+@media (prefers-reduced-motion: no-preference) {
+  #abertura {
+    & .alca {
+      animation: draw 0.6s ease-out backwards;
+    }
+    & .cesta {
+      animation:
+        pop 0.4s cubic-bezier(0.2, 1.5, 0.4, 1) backwards,
+        recebe 0.5s 0.55s 3 ease-out;
+    }
+    & .compra {
+      animation: cai 0.55s 0.2s cubic-bezier(0.4, 0, 0.6, 1.4) backwards;
+    }
+    & .folha {
+      animation-delay: 0.45s;
+    }
+    & rect {
+      animation-delay: 0.7s;
+    }
+    & p {
+      animation: rise 0.45s 0.25s backwards;
+    }
+  }
+}
+@keyframes cai {
+  from {
+    opacity: 0;
+    transform: translateY(-190px) rotate(-30deg);
+  }
+}
+@keyframes recebe {
+  40% {
+    transform: scale(1.07, 0.92);
+  }
+}
+@keyframes desiste {
+  to {
+    visibility: hidden;
+  }
+}
+
 @keyframes bob {
   to {
     transform: translateY(-10px) rotate(6deg);

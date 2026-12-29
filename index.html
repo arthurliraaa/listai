@@ -13,6 +13,20 @@
   </head>
   <body>
     <div id="root"></div>
+    <!-- Aparece antes de o app carregar; src/ui/opening.ts a tira da frente. -->
+    <div id="abertura" aria-hidden="true">
+      <svg viewBox="80 40 352 400" width="150" height="170">
+        <path class="alca" d="M168 262c0-120 176-120 176 0" pathLength="1" />
+        <circle class="compra" cx="200" cy="232" r="34" />
+        <path class="compra folha" d="M256 262c-46-6-62-48-58-86 46-2 86 34 58 86z" />
+        <rect class="compra" x="290" y="190" width="38" height="80" rx="16" />
+        <g class="cesta">
+          <path d="M112 262h288l-30 124a26 26 0 0 1-25 20H167a26 26 0 0 1-25-20z" />
+          <path class="ripas" d="M196 292v78M256 292v78M316 292v78" />
+        </g>
+      </svg>
+      <p>Listaí</p>
+    </div>
     <noscript>O Listaí precisa de JavaScript para funcionar.</noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>

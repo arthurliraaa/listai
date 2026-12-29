@@ -28,6 +28,7 @@ import { ShoppingList } from './screens/ShoppingList';
 import { Spending } from './screens/Spending';
 import { Waste } from './screens/Waste';
 import { markTutorial, sawTutorial } from './ui/firstUse';
+import { closeOpening } from './ui/opening';
 import { rememberPlace } from './ui/lastPlace';
 import { SideNav } from './ui/layout';
 import { SessionContext, canInvite, useSession } from './ui/session';
@@ -102,6 +103,10 @@ function Pages() {
   const { pathname, search, state } = useLocation();
   const desktop = useDesktop();
   const from = (state as { from?: string } | null)?.from ?? '/';
+
+  useEffect(() => {
+    if (session.ready) closeOpening();
+  }, [session.ready]);
 
   if (!session.ready) return <Splash />;
   if (session.cloud && pathname === '/casa/nova-senha')
