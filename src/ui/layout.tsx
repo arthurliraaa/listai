@@ -1,6 +1,6 @@
 import { ChevronLeft, Leaf, Package, ScanBarcode, ShoppingBasket, Soup } from 'lucide-react';
 import { useEffect, useRef, type ReactNode } from 'react';
-import { Link, NavLink } from 'react-router';
+import { Link, NavLink, useNavigate } from 'react-router';
 import { isoDate } from '../domain/dates';
 import { expiryAlerts } from '../domain/items';
 import { useSession } from './session';
@@ -58,9 +58,25 @@ export function Heading({ title, subtitle }: { title: string; subtitle?: string 
   );
 }
 
-export function BackLink({ to, label }: { to: string; label: string }) {
+/**
+ * Volta para a tela de onde a pessoa veio, com a busca e os filtros que estavam lá. `to` é o destino de
+ * quem abriu esta tela direto, por um link. `fixed` leva sempre para `to`.
+ */
+export function BackLink({ to, label, fixed = false }: { to: string; label: string; fixed?: boolean }) {
+  const navigate = useNavigate();
+  const state = window.history.state as { idx?: number } | null;
+  const back = !fixed && (state?.idx ?? 0) > 0;
   return (
-    <Link to={to} aria-label={label} className={styles.round}>
+    <Link
+      to={to}
+      aria-label={back ? 'Voltar' : label}
+      className={styles.round}
+      onClick={(e) => {
+        if (!back || e.metaKey || e.ctrlKey || e.shiftKey) return;
+        e.preventDefault();
+        void navigate(-1);
+      }}
+    >
       <ChevronLeft aria-hidden size={22} />
     </Link>
   );

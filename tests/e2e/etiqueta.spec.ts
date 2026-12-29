@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { shot, watchErrors, withSecurityPolicy } from './helpers';
+import { onDevice, shot, watchErrors, withSecurityPolicy } from './helpers';
 
 // A política de segurança só vale se o service worker não entregar as páginas por conta própria.
 test.use({ serviceWorkers: 'block' });
@@ -17,6 +17,7 @@ async function photo(page: Page, html: string) {
 
 test('a foto da etiqueta preenche o preço, sem sair do aparelho', async ({ page, context, baseURL }) => {
   await withSecurityPolicy(context, baseURL!);
+  await onDevice(page);
   const errors = watchErrors(page);
   const outside: string[] = [];
   context.on('request', (r) => {

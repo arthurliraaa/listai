@@ -20,6 +20,7 @@ import { BackLink, Heading, Screen } from '../../ui/layout';
 import { EmptyState, Field } from '../../ui/parts';
 import { recipePath } from '../../ui/recipes';
 import { useSession } from '../../ui/session';
+import { useLeave } from '../../ui/useLeave';
 import { styles } from '../../ui/styles';
 import { useActions } from '../../ui/useActions';
 import { PasteRecipe } from './PasteRecipe';
@@ -45,6 +46,7 @@ function Form({ initial }: { initial?: Recipe }) {
   const session = useSession();
   const actions = useActions();
   const navigate = useNavigate();
+  const leave = useLeave();
   const [name, setName] = useState(initial?.name ?? '');
   const [servings, setServings] = useState(initial?.servings ?? '');
   const [steps, setSteps] = useState(initial?.steps ?? '');
@@ -109,8 +111,9 @@ function Form({ initial }: { initial?: Recipe }) {
         if (!current || current.deletedAt) throw new Error('Esta receita foi excluída por alguém da casa.');
         saved = updateRecipe(current, input);
       } else saved = createRecipe(input, { id: newId() });
-      if (actions.apply({ recipes: [saved] }, 'Receita salva.'))
-        navigate(recipePath(saved), { replace: true });
+      if (!actions.apply({ recipes: [saved] }, 'Receita salva.')) return;
+      session.track('salvou_receita');
+      leave(recipePath(saved), Boolean(initial));
     } catch (e) {
       setError((e as Error).message);
     }
@@ -254,7 +257,7 @@ function Form({ initial }: { initial?: Recipe }) {
           <textarea
             id="steps"
             rows={6}
-            className="bg-surface shadow-soft w-full rounded-3xl px-4.5 py-3 text-base"
+            className="bg-surface shadow-soft border-edge w-full rounded-3xl border px-4.5 py-3 text-base"
             maxLength={STEPS_MAX}
             value={steps}
             onChange={(e) => setSteps(e.target.value)}

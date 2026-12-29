@@ -1,6 +1,6 @@
 // Sugestões ao digitar, compartilhar a lista e letras grandes.
 import { expect, test } from '@playwright/test';
-import { openHouse, openTab, sees, watchErrors } from './helpers';
+import { onDevice, openHouse, openTab, sees, watchErrors } from './helpers';
 
 test('sugestão entra na lista, a lista é compartilhada e as letras grandes ficam salvas', async ({
   page,
@@ -12,6 +12,7 @@ test('sugestão entra na lista, a lista é compartilhada e as letras grandes fic
       },
     });
   });
+  await onDevice(page);
   const errors = watchErrors(page);
   await page.goto('/lista');
   await page.getByRole('textbox', { name: 'Adicionar à lista' }).fill('maca');

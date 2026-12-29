@@ -1,18 +1,14 @@
-import { Plus, X } from 'lucide-react';
-import { useState, type FormEvent } from 'react';
+import { ChevronDown, Plus, X } from 'lucide-react';
+import { useEffect, useRef, useState, type ClipboardEvent, type FormEvent } from 'react';
 import { Link } from 'react-router';
+import { newId } from '../data/id';
 import { artFor } from '../domain/catalog';
-import {
-  NAME_MAX,
-  alive,
-  findByName,
-  formatQuantity,
-  groupBySector,
-  isOnList,
-  toggleOnList,
-} from '../domain/items';
+import { isoDate } from '../domain/dates';
+import { alive, formatQuantity, groupBySector, isOnList, toggleOnList } from '../domain/items';
+import { LIST_TEXT_MAX, addEntries, parseList, type ListEntry } from '../domain/listInput';
 import { formatMoney } from '../domain/money';
 import { cartOf, sumTotal } from '../domain/prices';
+import { restock } from '../domain/restock';
 import { SECTOR_NAMES, STATUS_NAMES } from '../domain/sectors';
 import { listText } from '../domain/share';
 import { setInCart } from '../domain/shopping';
@@ -27,10 +23,35 @@ import { useMarkets } from '../ui/market';
 import { MarketSelect, NewMarketForm } from '../ui/MarketPicker';
 import { Chip, EmptyState, STATUS_TONE, Tag, itemPath } from '../ui/parts';
 import { useSession } from '../ui/session';
+import { plural } from '../ui/syncText';
 import { styles } from '../ui/styles';
 import { useToast } from '../ui/toastContext';
 import { useActions } from '../ui/useActions';
 import { useWakeLock } from '../ui/useWakeLock';
+
+/** Tempo para ver a marca antes de a linha ir para "No carrinho". */
+const LEAVING_MS = 450;
+
+/** Itens marcados agora há pouco, que ainda não mudaram de grupo. */
+function useLeaving() {
+  const [leaving, setLeaving] = useState<ReadonlySet<string>>(new Set());
+  const timers = useRef(new Set<number>());
+  useEffect(() => {
+    const pending = timers.current;
+    return () => pending.forEach((t) => window.clearTimeout(t));
+  }, []);
+  function leave(id: string) {
+    setLeaving((old) => new Set(old).add(id));
+    const timer = window.setTimeout(() => {
+      timers.current.delete(timer);
+      setLeaving((old) => new Set([...old].filter((other) => other !== id)));
+    }, LEAVING_MS);
+    timers.current.add(timer);
+  }
+  return { leaving, leave };
+}
+
+const entryText = ({ name, note }: ListEntry) => (note ? `${name} (${note})` : name);
 
 export function ShoppingList() {
   const session = useSession();
@@ -45,11 +66,20 @@ export function ShoppingList() {
   const cart = cartOf(prices);
   const list = alive(items).filter(isOnList);
   const checked = list.filter((i) => i.checked);
+  const { leaving, leave } = useLeaving();
+  const [showCart, setShowCart] = useState(false);
+  const pending = list.filter((i) => !i.checked || leaving.has(i.id));
+  const moved = checked.filter((i) => !leaving.has(i.id));
+  // Já no mercado: a tela fica só com o que ajuda a comprar.
+  const shopping = moved.length > 0;
 
   useWakeLock(checked.length > 0);
-  const suggestions = suggest(items, prices, draft, 4);
+  const entries = parseList(draft);
+  const suggestions = entries.length > 1 ? [] : suggest(items, prices, entries[0]?.name ?? draft, 4);
+  const due = draft.trim() || shopping ? [] : restock(items, prices, isoDate());
 
   function share() {
+    session.track('compartilhou');
     const text = listText(session.store.all('items'));
     // Onde não há o menu de compartilhar do celular, abre o WhatsApp direto.
     if (navigator.share) void navigator.share({ text }).catch(() => {});
@@ -58,24 +88,43 @@ export function ShoppingList() {
 
   function add(event: FormEvent) {
     event.preventDefault();
-    addName(draft);
+    if (draft.trim() && !entries.length) toast('Escreva o nome do item, como "arroz" ou "2 kg de arroz".');
+    else if (addAll(entries)) setDraft('');
   }
 
-  function addName(typed: string) {
-    const name = typed.trim();
-    if (!name) return;
-    const existing = findByName(session.store.all('items'), name);
-    if (existing && isOnList(existing)) {
-      toast(`${existing.name} já está na lista.`);
-      return;
+  /** Uma lista copiada de uma conversa entra inteira, uma linha por item. */
+  function paste(event: ClipboardEvent) {
+    const text = event.clipboardData.getData('text');
+    if (!/\n/.test(text.trim())) return;
+    event.preventDefault();
+    const found = parseList(text);
+    if (found.length) addAll(found);
+    else toast('Não encontrei itens nesse texto.');
+  }
+
+  function addAll(found: ListEntry[]): boolean {
+    if (!found.length) return false;
+    const { items: changed, already } = addEntries(session.store.all('items'), found, { newId });
+    const repeated = already.length
+      ? `${already.join(', ')} já ${already.length > 1 ? 'estavam' : 'estava'} na lista.`
+      : '';
+    if (!changed.length) {
+      toast(repeated);
+      return found.length > 1;
     }
-    const ok = existing
-      ? actions.save([toggleOnList(existing, true)])
-      : actions.quickAdd(name, { status: 'falta' });
-    if (ok) setDraft('');
+    const ok =
+      found.length > 1
+        ? actions.apply(
+            { items: changed },
+            `${plural(changed.length, 'item', 'itens')} na lista. ${repeated}`.trim(),
+          )
+        : actions.save(changed);
+    if (ok) session.track(found.length > 1 ? 'colou_lista' : 'adicionou');
+    return ok;
   }
 
   function check(item: Item, value: boolean) {
+    if (value) leave(item.id);
     const changes = setInCart(item, value, session.store.all('prices'));
     // Desmarcar um item com preço no carrinho pode ser desfeito.
     if (changes.prices?.length) actions.apply(changes, `${item.name} saiu do carrinho.`);
@@ -103,13 +152,13 @@ export function ShoppingList() {
       <li
         key={item.id}
         data-testid="list-row"
-        className="border-line flex min-h-14.5 items-center gap-1 border-b last:border-b-0"
+        className={`border-line flex min-h-14.5 items-center gap-1 border-b last:border-b-0 ${leaving.has(item.id) ? 'leaving' : ''}`}
       >
         <label className="-ml-2.5 flex h-13 w-11 shrink-0 items-center justify-center">
           <input
             type="checkbox"
             aria-label={`No carrinho: ${item.name}`}
-            className="size-6 accent-[#5e7f58]"
+            className="check size-6"
             checked={item.checked}
             onChange={(e) => check(item, e.target.checked)}
           />
@@ -172,25 +221,26 @@ export function ShoppingList() {
         )
       }
     >
-      <ListTabs current="daily" />
+      {!shopping && <ListTabs current="daily" />}
       {adding && <NewMarketForm onDone={() => setAdding(false)} />}
       {list.length > 0 && (
-        <ForecastCard>
+        <ForecastCard compact={shopping}>
           <Link
             to="/mercado"
             className="bg-on-fill text-fill flex h-12 shrink-0 items-center rounded-full px-5 text-sm font-extrabold"
           >
-            Ir às compras
+            {shopping ? 'Ler código' : 'Ir às compras'}
           </Link>
         </ForecastCard>
       )}
       <form className="flex gap-2.5" onSubmit={add}>
         <input
           className={styles.input}
-          maxLength={NAME_MAX}
+          maxLength={LIST_TEXT_MAX}
+          onPaste={paste}
           autoComplete="off"
           aria-label="Adicionar à lista"
-          placeholder="Adicionar à lista"
+          placeholder="Ex.: 2 kg de arroz, leite"
           enterKeyHint="done"
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
@@ -199,17 +249,48 @@ export function ShoppingList() {
           <Plus aria-hidden />
         </button>
       </form>
+      <div aria-live="polite" className="empty:hidden">
+        {(entries.length > 1 || entries[0]?.note) && (
+          <p
+            className="bg-sage text-sage-ink rounded-2xl px-4 py-2.5 text-sm wrap-anywhere"
+            data-testid="preview"
+          >
+            <strong>Vai entrar:</strong> {entries.map(entryText).join(', ')}
+          </p>
+        )}
+      </div>
+      {due.length > 0 && (
+        <div role="group" aria-label="Hora de repor?" className="flex flex-col gap-2">
+          <h2 className="text-muted text-base! font-semibold">Hora de repor?</h2>
+          <div className="flex flex-wrap gap-2">
+            {due.map(({ item, every }) => (
+              <Chip
+                key={item.id}
+                onClick={() => {
+                  if (actions.change([toggleOnList(item, true)], `${item.name} entrou na lista.`))
+                    session.track('reposicao');
+                }}
+              >
+                {item.name} · {every === 1 ? 'todo dia' : `a cada ${every} dias`}
+              </Chip>
+            ))}
+          </div>
+        </div>
+      )}
       {suggestions.length > 0 && (
         <div role="group" aria-label="Sugestões" className="flex flex-wrap gap-2">
           {suggestions.map((name) => (
-            <Chip key={name} onClick={() => addName(name)}>
+            <Chip
+              key={name}
+              onClick={() => addAll([{ name, note: entries[0]?.note ?? null }]) && setDraft('')}
+            >
               {name}
             </Chip>
           ))}
         </div>
       )}
       {list.length ? (
-        groupBySector(list).map((group) => (
+        groupBySector(pending).map((group) => (
           <section key={group.sector}>
             <h2 className="text-muted text-base! font-semibold">{SECTOR_NAMES[group.sector]}</h2>
             <ul>{group.items.map(row)}</ul>
@@ -220,6 +301,21 @@ export function ShoppingList() {
           title="Nada para comprar"
           text="O que estiver acabando ou faltando aparece aqui. Você também pode adicionar pelo campo acima."
         />
+      )}
+      {list.length > 0 && !pending.length && <p className="text-muted">Tudo da lista já está no carrinho.</p>}
+      {moved.length > 0 && (
+        <section>
+          <button
+            type="button"
+            aria-expanded={showCart}
+            className="text-muted flex min-h-11 w-full items-center justify-between text-base font-semibold"
+            onClick={() => setShowCart(!showCart)}
+          >
+            No carrinho ({moved.length})
+            <ChevronDown aria-hidden size={20} className={showCart ? 'rotate-180' : ''} />
+          </button>
+          {showCart && <ul>{groupBySector(moved).flatMap((group) => group.items.map(row))}</ul>}
+        </section>
       )}
       {list.length > checked.length && (
         <button type="button" className={styles.text} onClick={share}>

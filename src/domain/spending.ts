@@ -1,13 +1,8 @@
 // Gasto por mês (compras finalizadas) e os preços que mais mudaram.
-import { daysBetween } from './dates';
+import { daysBetween, monthBefore } from './dates';
 import { percentChange } from './money';
 import { pricedTypes, pricesFor, purchases, series } from './prices';
 import type { Item, Price } from './types';
-
-const monthBefore = (today: string, back: number) => {
-  const date = new Date(Date.UTC(Number(today.slice(0, 4)), Number(today.slice(5, 7)) - 1 - back, 1));
-  return date.toISOString().slice(0, 7);
-};
 
 /** Os últimos meses, do mais antigo para o atual. Meses sem compra entram com zero. */
 export function monthlySpending(prices: Price[], today: string, count = 6) {

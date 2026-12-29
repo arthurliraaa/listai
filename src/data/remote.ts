@@ -2,6 +2,8 @@
 import { createClient, type RealtimeChannel } from '@supabase/supabase-js';
 import { TABLES, fromRow, toRow, type Row } from '../domain/rows';
 import type { CollectionName, Collections } from '../domain/types';
+import type { Metrics } from '../domain/usage';
+import type { UsageCount } from './usage';
 
 export interface User {
   id: string;
@@ -45,6 +47,10 @@ export interface Remote {
   leaveHousehold(householdId: string): Promise<void>;
   removeMember(householdId: string, userId: string): Promise<void>;
   setMemberPermission(householdId: string, userId: string, allowed: boolean): Promise<void>;
+  logUsage(events: UsageCount[]): Promise<void>;
+  isAdmin(): Promise<boolean>;
+  adminMetrics(days: number): Promise<Metrics>;
+  deleteAccount(): Promise<void>;
   push<C extends CollectionName>(c: C, records: Collections[C][], householdId: string): Promise<void>;
   pull<C extends CollectionName>(c: C, householdId: string): Promise<Collections[C][]>;
   /** Avisa quando alguém da casa muda algo. Devolve a função que para de escutar. */
@@ -65,6 +71,7 @@ const MESSAGES: [RegExp, string][] = [
   [/convite_invalido/i, 'Convite inválido ou vencido. Peça um novo.'],
   [/casa_cheia/i, 'Essa casa já atingiu o limite de pessoas.'],
   [/limite_de_casas/i, 'Você atingiu o limite de casas.'],
+  [/could not find the function/i, 'O servidor ainda não foi atualizado para isso. Tente mais tarde.'],
   [/rate limit|too many/i, 'Muitas tentativas. Espere alguns minutos.'],
 ];
 
@@ -140,6 +147,16 @@ export function createRemote(url: string, key: string): Remote {
     },
     async setMemberPermission(householdId, userId, allowed) {
       await rpc('set_member_permission', { p_household: householdId, p_user: userId, p_allowed: allowed });
+    },
+    async logUsage(events) {
+      await rpc('log_usage', { p_events: events });
+    },
+    async isAdmin() {
+      return (await rpc<boolean | null>('is_admin')) === true;
+    },
+    adminMetrics: (days) => rpc<Metrics>('admin_metrics', { p_days: days }),
+    async deleteAccount() {
+      await rpc('delete_my_account');
     },
     async push(c, records, householdId) {
       const rows = records.map((r) => toRow(c, r, householdId));

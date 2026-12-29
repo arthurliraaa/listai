@@ -78,6 +78,10 @@ async function anonymous() {
     const r = await anon.from(table).select('*').limit(5);
     check(nothing(r), `não lê "${table}"`, `devolveu ${r.data?.length} linha(s)`);
   }
+  for (const table of ['usage_daily', 'app_admins'])
+    check(nothing(await anon.from(table).select('*').limit(5)), `não lê "${table}"`);
+  check(refused(await anon.rpc('admin_metrics', { p_days: 30 })), 'não vê o painel de uso');
+  check(refused(await anon.rpc('delete_my_account')), 'não chama a exclusão de conta');
   check(refused(await anon.rpc('my_households')), 'não chama my_households');
   check(refused(await anon.rpc('create_household', { p_name: 'x', p_display_name: 'y' })), 'não cria casa');
   check(
@@ -154,6 +158,13 @@ async function people() {
   const members = await b.c.from('household_members').select('household_id').eq('household_id', houseA.id);
   check(nothing(members), 'B não vê as pessoas da casa A');
   check(nothing(await b.c.from('invites').select('*')), 'B não lê convites');
+
+  section('B não é admin');
+  for (const table of ['usage_daily', 'app_admins'])
+    check(nothing(await b.c.from(table).select('*').limit(5)), `B não lê "${table}"`);
+  check((await b.c.rpc('is_admin')).data === false, 'B não consta como admin');
+  check(refused(await b.c.rpc('admin_metrics', { p_days: 30 })), 'B não vê o painel de uso');
+  check(refused(await b.c.from('app_admins').insert({ user_id: b.id })), 'B não se torna admin');
 
   section('B tenta ALTERAR a casa de A');
   const now = new Date().toISOString();

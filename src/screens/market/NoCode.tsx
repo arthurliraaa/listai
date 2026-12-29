@@ -21,7 +21,7 @@ export function NoCode() {
       title="Sem código"
       header={
         <>
-          <BackLink to="/mercado" label="Voltar ao leitor" />
+          <BackLink fixed to="/mercado" label="Voltar ao leitor" />
           <Heading title="Sem código" />
         </>
       }

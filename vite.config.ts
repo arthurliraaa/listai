@@ -41,6 +41,15 @@ export default defineConfig({
           { src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' },
           { src: '/icons/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any maskable' },
         ],
+        // Atalhos ao segurar o ícone do app no celular.
+        shortcuts: [
+          { name: 'Lista de compras', short_name: 'Lista', url: '/lista' },
+          { name: 'Escanear no mercado', short_name: 'Escanear', url: '/mercado' },
+          { name: 'Novo item', url: '/novo' },
+        ].map((s) => ({
+          ...s,
+          icons: [{ src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' }],
+        })),
       },
       // Guarda o app inteiro para abrir sem internet. Os dados do Supabase não entram no cache.
       // O .wasm é o motor do leitor de código de barras, necessário no iPhone sem internet.

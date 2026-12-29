@@ -46,7 +46,7 @@ export function Cart() {
       title="Carrinho"
       header={
         <>
-          <BackLink to="/mercado" label="Voltar ao leitor" />
+          <BackLink fixed to="/mercado" label="Voltar ao leitor" />
           <Heading
             title="Carrinho"
             subtitle={[current?.name, `hoje, ${shortDate(isoDate())}`].filter(Boolean).join(' · ')}

@@ -17,8 +17,10 @@ captureInvite();
 // Sem as variáveis de ambiente o app funciona só no aparelho (veja .env.example).
 const url = import.meta.env.VITE_SUPABASE_URL as string | undefined;
 const key = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
-// Para testar sem servidor mesmo configurado: localStorage.setItem('feira.backend', 'local')
-const useCloud = url && key && localStorage.getItem('feira.backend') !== 'local';
+// Para testar sem servidor mesmo configurado: localStorage.setItem('feira.backend', 'local').
+// Na versão publicada isso não vale: o login é obrigatório.
+const localOnly = import.meta.env.MODE !== 'production' && localStorage.getItem('feira.backend') === 'local';
+const useCloud = url && key && !localOnly;
 
 const session = createSession({
   storage: localStorage,

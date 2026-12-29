@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { forgetInvite, savedInvite } from '../../data/invite';
 import { useSession } from '../../ui/session';
 import { CardForm, SignOutButton, TextField } from './common';
+import { DeleteAccount } from './DeleteAccount';
 
 function CreateHouse() {
   const session = useSession();
@@ -78,7 +79,9 @@ export function Setup() {
   const invited = Boolean(savedInvite());
   return (
     <>
-      <p className="text-muted wrap-anywhere">Você entrou como {session.user?.email}.</p>
+      <p className="text-muted wrap-anywhere">
+        Você entrou como {session.user?.email}. Falta só a casa: crie uma ou entre na de quem convidou você.
+      </p>
       {invited ? (
         <>
           <JoinHouse />
@@ -91,6 +94,7 @@ export function Setup() {
         </>
       )}
       <SignOutButton />
+      <DeleteAccount />
     </>
   );
 }

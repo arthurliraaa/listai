@@ -12,8 +12,7 @@ export const styles = {
   round: 'bg-surface text-ink shadow-soft flex size-12 shrink-0 items-center justify-center rounded-full',
   roundPrimary: 'bg-fill text-on-fill flex size-12 shrink-0 items-center justify-center rounded-full',
   card: 'bg-surface shadow-soft rounded-[28px] px-5 py-4',
-  input:
-    'bg-surface shadow-soft min-h-12.5 w-full min-w-0 rounded-full border border-transparent px-4.5 text-base',
+  input: 'bg-surface shadow-soft min-h-12.5 w-full min-w-0 rounded-full border border-edge px-4.5 text-base',
   label: 'text-muted px-1.5 text-sm font-bold',
 };
 

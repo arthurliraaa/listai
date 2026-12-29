@@ -68,7 +68,7 @@ test('duas feiras dividem o que há em casa, somam avulsos e acompanham mudança
   await expect(page.getByText('2 itens sem preço ficaram fora do valor.')).toBeVisible();
   await shot(page, 'feira-segunda');
 
-  await page.getByRole('link', { name: 'Voltar às feiras' }).click();
+  await page.getByRole('link', { name: 'Voltar' }).click();
   await expect(page.getByTestId('plan-card')).toHaveCount(2);
   await expect(page.getByTestId('plan-card').first()).toContainText('Feira da semana');
   await shot(page, 'feiras');
@@ -77,7 +77,7 @@ test('duas feiras dividem o que há em casa, somam avulsos e acompanham mudança
   await page.getByTestId('plan-card').first().click();
   await page.getByRole('button', { name: 'Tirar Pão caseiro da feira' }).click();
   await expect(page.getByText('Feira vazia')).toBeVisible();
-  await page.getByRole('link', { name: 'Voltar às feiras' }).click();
+  await page.getByRole('link', { name: 'Voltar' }).click();
   await page.getByTestId('plan-card').nth(1).click();
   await expect(have).toContainText('Farinha de trigo');
   await expect(page.getByTestId('plan-entry')).toHaveCount(2);
@@ -132,19 +132,19 @@ test('comprar uma feira: enviar, atualizar, finalizar, concluir e reabrir', asyn
   await shot(page, 'painel-concluir');
   await sheet.getByRole('button', { name: 'Concluir feira' }).click();
   await expect(page.getByText(/^Concluída em/)).toBeVisible();
-  await page.getByRole('link', { name: 'Voltar às feiras' }).click();
+  await page.getByRole('link', { name: 'Voltar' }).click();
   await expect(page.getByTestId('plan-card')).toHaveCount(1);
   await expect(page.getByTestId('done-plan')).toContainText('Depois');
   await shot(page, 'feiras-concluidas');
   await page.getByTestId('done-plan').click();
   await page.getByRole('button', { name: 'Repetir feira' }).click();
   await expect(page.getByRole('button', { name: 'Concluir feira' })).toBeVisible();
-  await page.getByRole('link', { name: 'Voltar às feiras' }).click();
+  await page.getByRole('link', { name: 'Voltar' }).click();
   // Com uma aberta de mesmo nome, repetir de novo avisa em vez de duplicar.
   await page.getByTestId('done-plan').click();
   await page.getByRole('button', { name: 'Repetir feira' }).click();
   await expect(page.getByText('Já existe uma feira aberta com esse nome')).toBeVisible();
-  await page.getByRole('link', { name: 'Voltar às feiras' }).click();
+  await page.getByRole('link', { name: 'Voltar' }).click();
   await page.getByTestId('done-plan').click();
   await page.getByRole('button', { name: 'Reabrir feira' }).click();
   await expect(page.getByRole('button', { name: 'Concluir feira' })).toBeVisible();

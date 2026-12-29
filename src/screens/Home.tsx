@@ -1,4 +1,5 @@
-import { ArrowRight, Users } from 'lucide-react';
+import { ArrowRight, ChevronRight, Users } from 'lucide-react';
+import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 import { artFor } from '../domain/catalog';
 import { greeting, isoDate, longDate, monthName } from '../domain/dates';
@@ -16,10 +17,25 @@ import { EmptyState, LEVEL_TONE, Tag, itemPath } from '../ui/parts';
 import { useSession } from '../ui/session';
 import { styles } from '../ui/styles';
 import { SYNC_TEXT, plural } from '../ui/syncText';
+import { hasLocal } from './house/local';
 import { NextPlan } from './plans/NextPlan';
 
-const row =
-  'border-line flex min-h-13.5 flex-wrap items-center justify-between gap-x-2.5 border-b text-sm last:border-b-0';
+const ALERTS_SHOWN = 3;
+
+function Row({ to, title, children }: { to: string; title: string; children: ReactNode }) {
+  return (
+    <Link
+      to={to}
+      className="border-line flex min-h-13.5 items-center gap-1.5 border-b text-sm last:border-b-0"
+    >
+      <span className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-x-2.5">
+        <strong>{title}</strong>
+        {children}
+      </span>
+      <ChevronRight aria-hidden size={18} className="text-muted -mr-1.5 shrink-0" />
+    </Link>
+  );
+}
 
 export function Home() {
   const session = useSession();
@@ -62,6 +78,16 @@ export function Home() {
         </p>
       )}
 
+      {session.household && hasLocal(session.localSummary()) && (
+        <Link
+          to="/casa"
+          className="bg-honey text-honey-ink flex min-h-14 items-center justify-between gap-2.5 rounded-[28px] px-5 py-2.5 text-sm font-bold"
+        >
+          Há itens guardados só neste aparelho. Levar para a casa
+          <ArrowRight aria-hidden size={20} className="shrink-0" />
+        </Link>
+      )}
+
       {total.total === 0 ? (
         <>
           <EmptyState
@@ -80,12 +106,21 @@ export function Home() {
             <section className="flex flex-col gap-2.5">
               <div className="flex items-center justify-between gap-2.5">
                 <h2>Use primeiro</h2>
-                <span className="text-muted text-sm">
-                  {plural(alerts.length, 'alerta de validade', 'alertas de validade')}
-                </span>
+                {alerts.length > ALERTS_SHOWN ? (
+                  <Link
+                    to="/despensa?status=vencendo"
+                    className="text-accent -my-2 flex min-h-11 items-center text-sm font-extrabold"
+                  >
+                    Ver todos ({alerts.length})
+                  </Link>
+                ) : (
+                  <span className="text-muted text-sm">
+                    {plural(alerts.length, 'alerta de validade', 'alertas de validade')}
+                  </span>
+                )}
               </div>
               <div className="grid grid-cols-3 gap-2.5">
-                {alerts.map((item) => {
+                {alerts.slice(0, ALERTS_SHOWN).map((item) => {
                   const expiry = expiryInfo(item, today)!;
                   return (
                     <Link
@@ -149,30 +184,25 @@ export function Home() {
           <NextPlan />
 
           <div className={`${styles.card} py-1!`}>
-            <Link to="/despensa?status=repor" className={row}>
-              <strong>Repor em casa</strong>
+            <Row to="/despensa?status=repor" title="Repor em casa">
               <span className="text-muted">
                 {total.acabando} acabando · {total.falta} faltando
               </span>
-            </Link>
-            <Link to="/despensa" className={row}>
-              <strong>Na despensa</strong>
+            </Row>
+            <Row to="/despensa" title="Na despensa">
               <span className="text-muted">{plural(total.total, 'item', 'itens')}</span>
-            </Link>
-            <Link to="/gastos" className={row}>
-              <strong>Gastos em {monthName(today)}</strong>
+            </Row>
+            <Row to="/gastos" title={`Gastos em ${monthName(today)}`}>
               <span className="text-muted">{formatMoney(spent)}</span>
-            </Link>
-            <Link to="/precos" className={row}>
-              <strong>Preços e mercados</strong>
+            </Row>
+            <Row to="/precos" title="Preços e mercados">
               <span className="text-muted">ver histórico</span>
-            </Link>
-            <div className={row}>
-              <strong>Desperdício em {monthName(today)}</strong>
+            </Row>
+            <Row to="/desperdicio" title={`Desperdício em ${monthName(today)}`}>
               <span className={waste ? 'text-berry-ink font-bold' : 'text-muted'}>
                 {waste ? plural(waste, 'registro', 'registros') : 'nenhum'}
               </span>
-            </div>
+            </Row>
           </div>
         </>
       )}

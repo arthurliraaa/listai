@@ -1,6 +1,6 @@
 # Ligar o compartilhamento da casa (Supabase)
 
-Sem estes passos o app funciona apenas no aparelho.
+O app publicado exige login, então estes passos são obrigatórios. Sem eles, no computador, o app funciona só com os dados do aparelho.
 
 1. Crie um projeto em <https://supabase.com> (escolha a região de São Paulo).
 2. Abra **SQL Editor** e execute, uma única vez cada e nesta ordem, o conteúdo de:
@@ -10,6 +10,7 @@ Sem estes passos o app funciona apenas no aparelho.
    4. [`supabase/migrations/20261128030000_receitas.sql`](../supabase/migrations/20261128030000_receitas.sql)
    5. [`supabase/migrations/20261226000000_feiras_planejadas.sql`](../supabase/migrations/20261226000000_feiras_planejadas.sql)
    6. [`supabase/migrations/20261227000000_permissoes.sql`](../supabase/migrations/20261227000000_permissoes.sql)
+   7. [`supabase/migrations/20261228000000_uso_e_conta.sql`](../supabase/migrations/20261228000000_uso_e_conta.sql)
 
    Em um projeto que já tinha parte delas, rode só as que faltam, em ordem, **antes** de usar a versão nova do app. Sem elas, os dados novos não sincronizam (e, sem a quarta, os itens também não).
 3. Em **Authentication → URL Configuration**, informe em *Site URL* o endereço do app (para testar no computador, `http://localhost:5600`) e inclua `http://localhost:5600/casa` em *Redirect URLs*.
@@ -20,7 +21,8 @@ Sem estes passos o app funciona apenas no aparelho.
    - **Confirm email desligado** (a mudança pode demorar a valer: no teste de 26/12/2026 levou bem mais de um minuto): na tela *Sign In / Providers → User Signups*, desligar essa opção deixa a pessoa **entrar sem confirmar o e-mail**, mas o cadastro continua sem devolver a sessão. Por isso o app tenta entrar logo depois de criar a conta. Se o projeto exigir confirmação, o app avisa que enviou o link.
 5. Copie `.env.example` para `.env.local` e preencha `VITE_SUPABASE_URL` e `VITE_SUPABASE_ANON_KEY` com a *Project URL* e a chave pública (*anon* ou *publishable*) de **Project Settings → API**. **Nunca** use a chave `service_role` ou *secret*.
 6. Pare e inicie de novo o `npm run dev`.
-7. No app, abra **Casa**, crie a conta, crie a casa e envie o convite.
+7. Abra o app, crie a conta, crie a casa e envie o convite.
+8. Para ver o painel **Uso do Listaí**, troque o e-mail em [`supabase/tornar-admin.sql`](../supabase/tornar-admin.sql) pelo da sua conta **no SQL Editor** (não salve o e-mail no arquivo) e rode uma vez. O painel aparece em **Casa**.
 
 Ao publicar o app, atualize o *Site URL* e o *Redirect URLs* com o endereço publicado (incluindo `/casa`) e cadastre as duas variáveis no serviço de hospedagem.
 

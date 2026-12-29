@@ -104,7 +104,7 @@ export function MarketChoice({ markets, current }: { markets: Market[]; current:
             <input
               type="radio"
               name="mercado"
-              className="size-4.5 shrink-0 accent-[#5e7f58]"
+              className="check size-4.5"
               checked={m.id === current.id}
               onChange={() => selectMarket(m.id)}
             />

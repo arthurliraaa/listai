@@ -32,8 +32,20 @@
 
 Letras maiores e opção "Letras grandes", "Esqueci a senha", sugestões ao digitar, itens iniciais de uma vez, compartilhar a lista, tela acesa na compra, "Repetir feira", botão "Escanear" com nome e desenhos próprios dos itens comuns. Falta testar no celular.
 
+### Entrada, painel e melhorias (28/12/2026)
+
+- **Entrada:** apresentação em `/` para quem não entrou e login obrigatório. Sem conta, qualquer endereço leva a `/entrar`, e depois do login abre a tela pedida. O que estava só no aparelho continua guardado, e o Início oferece levar para a casa. A trava é de tela; quem protege os dados são as regras do banco.
+- **Uso das ferramentas:** contagem por conta, dia e ferramenta (`src/domain/usage.ts`), guardada no aparelho e enviada ao sincronizar. O painel `/admin` mostra totais de 7, 30 ou 90 dias. O servidor confere a permissão, e admin só se cria pelo SQL Editor.
+- **Conta:** baixar os dados em JSON e excluir a conta. Se a pessoa é a única da casa, os dados da casa também são apagados.
+- **Lista:** vários itens de uma vez, digitados ou colados; marcados vão para "No carrinho"; tela enxuta durante a compra; sugestão de reposição pela mediana dos intervalos, a partir de três compras.
+- **Despensa e Início:** situação pela etiqueta, filtro "Vencendo", três alertas no Início e a tela "Desperdício".
+- **Finalizar:** pergunta a validade de hortifrúti, açougue, frios e padaria (menos o que vai para o freezer).
+- **Geral:** "Voltar" leva à tela anterior, contorno dos campos com contraste de 3:1 e atalhos no ícone do app.
+- **Ficou de fora:** aviso de validade com o app fechado e leitura do QR do cupom. Os dois precisam de um servidor, e o QR também de um cupom real para testar.
+
 ### Pendências
 
+- [ ] Repetir `npm run test:isolamento` (a migração `20261228000000_uso_e_conta.sql` foi aplicada em 28/12/2026).
 - [ ] Recuperação de senha: incluir `/casa/nova-senha` nas Redirect URLs e configurar o SMTP (docs/supabase.md).
 - [ ] Notificações de validade com o app fechado (exige servidor).
 

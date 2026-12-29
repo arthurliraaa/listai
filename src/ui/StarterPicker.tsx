@@ -12,7 +12,8 @@ import { useActions } from './useActions';
 /** Primeiro acesso: marcar o que a casa costuma ter e guardar tudo de uma vez. */
 export function StarterPicker() {
   const actions = useActions();
-  const items = useSession().store.all('items');
+  const session = useSession();
+  const items = session.store.all('items');
   const missing = STARTER.filter((name) => !findByName(items, name));
   const [picked, setPicked] = useState<ReadonlySet<string>>(new Set());
 
@@ -31,7 +32,8 @@ export function StarterPicker() {
       );
     });
     setPicked(new Set());
-    actions.apply({ items }, `${plural(items.length, 'item guardado', 'itens guardados')} na despensa.`);
+    if (actions.apply({ items }, `${plural(items.length, 'item guardado', 'itens guardados')} na despensa.`))
+      session.track('adicionou');
   }
 
   return (

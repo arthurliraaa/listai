@@ -3,6 +3,9 @@ import { mergeIntoHouse, type HouseData } from '../domain/household';
 import type { Household, Remote, User } from './remote';
 import { createStore, type KeyValue, type Store } from './store';
 import { createSync, type SyncStatus } from './sync';
+import { createUsage } from './usage';
+import { COLLECTIONS } from '../domain/types';
+import type { EventId } from '../domain/usage';
 
 const CACHE_KEY = 'feira.sessao'; // última casa vista, para abrir sem internet
 const LOCAL_KEY = 'feira.local';
@@ -26,6 +29,8 @@ export function createSession({ storage, remote, newId }: Options) {
   let sync: ReturnType<typeof createSync> | null = null;
   let cleanup: (() => void)[] = [];
   let timer: ReturnType<typeof setTimeout> | undefined;
+  let ready = !remote; // já se sabe se há alguém logado
+  const usage = remote && createUsage({ storage, send: (events) => remote.logUsage(events) });
 
   function emit() {
     version++;
@@ -88,9 +93,23 @@ export function createSession({ storage, remote, newId }: Options) {
   /** Confere no servidor quem está logado e em qual casa. Sem internet, continua com o que já estava salvo. */
   async function refresh() {
     if (!remote) return;
+    try {
+      await identify(remote);
+    } finally {
+      if (!ready) {
+        ready = true;
+        emit();
+      }
+    }
+    await sync?.run();
+    if (user) void usage?.flush();
+  }
+
+  async function identify(remote: Remote) {
     const nextUser = await remote.user();
     const nextHousehold = nextUser ? await remote.household() : null;
     const before = JSON.stringify([user, household]);
+    if (user && nextUser?.id !== user.id) usage?.clear();
     user = nextUser;
     if ((nextHousehold?.id ?? null) !== (household?.id ?? null)) {
       // O servidor diz que a pessoa não está mais na casa (foi removida): os dados dela saem do aparelho.
@@ -100,15 +119,30 @@ export function createSession({ storage, remote, newId }: Options) {
     } else household = nextHousehold;
     remember();
     if (JSON.stringify([user, household]) !== before) emit();
-    await sync?.run();
+  }
+
+  /** Esquece a conta neste aparelho. Os dados da casa não ficam com quem saiu. */
+  function forget() {
+    const old = household ? store : null;
+    user = null;
+    usage?.clear();
+    open(null);
+    old?.destroy();
+    remember();
+    emit();
   }
 
   const cached = remote ? readCache() : null;
   user = cached?.user ?? null;
+  if (user) ready = true;
   open(cached?.household ?? null);
 
   return {
     cloud: Boolean(remote),
+    /** false enquanto ainda não se sabe se há alguém logado. */
+    get ready() {
+      return ready;
+    },
     get user() {
       return user;
     },
@@ -236,14 +270,37 @@ export function createSession({ storage, remote, newId }: Options) {
       emit();
     },
     async signOut() {
-      const old = household ? store : null;
       await server().signOut();
-      user = null;
-      open(null);
-      // Os dados da casa não ficam no aparelho de quem saiu da conta.
-      old?.destroy();
-      remember();
-      emit();
+      forget();
     },
+    /** Apaga a conta no servidor e tudo o que era dela neste aparelho. */
+    async deleteAccount() {
+      await server().deleteAccount();
+      // A conta já não existe: encerrar a sessão pode falhar, e tanto faz.
+      await server()
+        .signOut()
+        .catch(() => {});
+      forget();
+    },
+
+    /** Conta o uso de uma ferramenta (só o nome dela). */
+    track(event: EventId) {
+      if (user) usage?.track(event);
+    },
+    isAdmin: () => (remote && user ? remote.isAdmin().catch(() => false) : Promise.resolve(false)),
+    /** Envia antes o que este aparelho contou, para o painel não mostrar menos do que houve. */
+    async adminMetrics(days: number) {
+      await usage?.flush();
+      return server().adminMetrics(days);
+    },
+
+    /** Tudo o que há na casa, para a pessoa guardar uma cópia. */
+    exportData: () => ({
+      app: 'Listaí',
+      exportadoEm: new Date().toISOString(),
+      casa: household?.name ?? null,
+      pessoas: household?.members.map((m) => m.name) ?? [],
+      ...Object.fromEntries(COLLECTIONS.map((c) => [c, store.all(c).filter((r) => !r.deletedAt)])),
+    }),
   };
 }

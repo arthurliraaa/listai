@@ -3,12 +3,14 @@ import { Camera } from 'lucide-react';
 import { readTag } from '../data/readTag';
 import { formatMoney } from '../domain/money';
 import { tagPrices, type TagPrice } from '../domain/priceTag';
+import { useSession } from './session';
 
 const button =
   'border-accent text-accent flex min-h-11 items-center justify-center gap-2 rounded-full border px-4 text-sm font-extrabold';
 
 /** Fotografar a etiqueta da prateleira em vez de digitar o preço. */
 export function TagPhoto({ onPick }: { onPick: (price: TagPrice) => void }) {
+  const session = useSession();
   const [state, setState] = useState<'idle' | 'reading' | 'done' | 'failed'>('idle');
   const [found, setFound] = useState<TagPrice[]>([]);
 
@@ -22,6 +24,7 @@ export function TagPhoto({ onPick }: { onPick: (price: TagPrice) => void }) {
       const prices = tagPrices(await readTag(photo)).slice(0, 3);
       setFound(prices);
       setState('done');
+      session.track('foto_etiqueta');
       if (prices[0]) onPick(prices[0]);
     } catch {
       setState('failed');

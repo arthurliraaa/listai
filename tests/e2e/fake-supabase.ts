@@ -36,6 +36,8 @@ export function createFakeSupabase(mode: SignupMode = 'session') {
   const users = new Map<string, { id: string; password: string }>();
   const houses = new Map<string, House>();
   const invites = new Map<string, string>();
+  const admins = new Set<string>();
+  const usage: { user: string; event: string; count: number }[] = [];
   const tables: Record<string, Map<string, Row>> = Object.fromEntries(
     Object.values(TABLES).map((name) => [name, new Map<string, Row>()]),
   );
@@ -157,6 +159,41 @@ export function createFakeSupabase(mode: SignupMode = 'session') {
       return [204, null];
     }
 
+    if (rpc === 'log_usage') {
+      for (const e of (body as unknown as { p_events: { event: string; count: number }[] }).p_events)
+        usage.push({ user, event: e.event, count: e.count });
+      return [204, null];
+    }
+    if (rpc === 'is_admin') return [200, admins.has(user)];
+    if (rpc === 'admin_metrics') {
+      if (!admins.has(user)) return [400, { code: 'P0001', message: 'sem_permissao' }];
+      const events = [...new Set(usage.map((u) => u.event))];
+      return [
+        200,
+        {
+          accounts: users.size,
+          newAccounts: users.size,
+          houses: houses.size,
+          sharedHouses: 0,
+          active: new Set(usage.map((u) => u.user)).size,
+          tools: events.map((event) => {
+            const own = usage.filter((u) => u.event === event);
+            return {
+              event,
+              times: own.reduce((sum, u) => sum + u.count, 0),
+              people: new Set(own.map((u) => u.user)).size,
+            };
+          }),
+          steps: { house: houses.size, item: 1, purchase: 0 },
+        },
+      ];
+    }
+    if (rpc === 'delete_my_account') {
+      for (const house of houses.values()) house.members = house.members.filter((m) => m.userId !== user);
+      for (const [email, u] of users) if (u.id === user) users.delete(email);
+      return [204, null];
+    }
+
     const table = tables[path.replace('/rest/v1/', '')];
     if (table && method === 'POST') {
       for (const row of body as Row[]) {
@@ -189,6 +226,9 @@ export function createFakeSupabase(mode: SignupMode = 'session') {
       });
       return `/casa/nova-senha#${hash}`;
     },
+    makeAdmin: (email: string) => admins.add(users.get(email)!.id),
+    hasUser: (email: string) => users.has(email),
+    usage: () => usage.map((u) => u.event),
     names: () => [...tables.items!.values()].map((r) => r.name),
     rows: (table: string) => [...tables[table]!.values()],
     /** Liga um navegador ao servidor falso. offline() devolve true para simular queda de conexão. */

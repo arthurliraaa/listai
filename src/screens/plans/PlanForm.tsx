@@ -16,6 +16,7 @@ import { BackLink, Heading, Screen } from '../../ui/layout';
 import { Field } from '../../ui/parts';
 import { PLANS_PATH, planPath } from '../../ui/plans';
 import { useSession } from '../../ui/session';
+import { useLeave } from '../../ui/useLeave';
 import { styles } from '../../ui/styles';
 import { useActions } from '../../ui/useActions';
 
@@ -23,6 +24,7 @@ function Form({ initial }: { initial?: Plan }) {
   const session = useSession();
   const actions = useActions();
   const navigate = useNavigate();
+  const leave = useLeave();
   const [name, setName] = useState(initial?.name ?? '');
   const [plannedOn, setPlannedOn] = useState(initial?.plannedOn ?? '');
   const [limit, setLimit] = useState(
@@ -44,7 +46,9 @@ function Form({ initial }: { initial?: Plan }) {
         items = renameInList(current, saved, session.store.all('items'));
       } else saved = createPlan(input, { id: newId() });
       assertFreeName(saved, session.store.all('plans'));
-      if (actions.record({ plans: [saved], items })) void navigate(planPath(saved), { replace: true });
+      if (!actions.record({ plans: [saved], items })) return;
+      if (!initial) session.track('criou_feira');
+      leave(planPath(saved), Boolean(initial));
     } catch (e) {
       setError((e as Error).message);
     }

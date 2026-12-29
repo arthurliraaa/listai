@@ -42,7 +42,11 @@ function History({ name }: { name: string }) {
   if (!group)
     return (
       <EmptyState title={`Sem preços de ${name}`} text="Anote um preço para começar o histórico.">
-        <Link to={`/anotar?tipo=${encodeURIComponent(name)}`} className={styles.primary}>
+        <Link
+          to={`/anotar?tipo=${encodeURIComponent(name)}`}
+          state={{ from: name }}
+          className={styles.primary}
+        >
           Anotar preço
         </Link>
       </EmptyState>
@@ -219,6 +223,7 @@ export function Prices() {
           <Heading title="Preços" subtitle={type || null} />
           <Link
             to={type ? `/anotar?tipo=${encodeURIComponent(type)}` : '/anotar'}
+            state={{ from: type }}
             className="bg-fill text-on-fill flex h-11.5 shrink-0 items-center rounded-full px-4.5 text-sm font-extrabold"
           >
             Anotar

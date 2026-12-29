@@ -224,6 +224,74 @@ select t.ok((select count(*) = 0 from items where household_id = t.get('casa')::
 select t.ok((select count(*) = 0 from prices where household_id = t.get('casa')::uuid)
   and (select count(*) = 0 from markets where household_id = t.get('casa')::uuid), 'inclusive preços e mercados');
 
+do $$ begin raise notice '## Uso das ferramentas e administração'; end $$;
+set role authenticated;
+select t.as('ana');
+select public.log_usage(jsonb_build_array(
+  jsonb_build_object('day', current_date, 'event', 'lista', 'count', 3),
+  jsonb_build_object('day', current_date, 'event', 'lista', 'count', 2),
+  jsonb_build_object('day', current_date, 'event', 'escanear', 'count', 1),
+  jsonb_build_object('day', current_date, 'event', 'DROP TABLE; <b>', 'count', 1),
+  jsonb_build_object('day', current_date - 400, 'event', 'antigo', 'count', 1),
+  jsonb_build_object('day', current_date + 30, 'event', 'futuro', 'count', 1),
+  jsonb_build_object('day', current_date, 'event', 'exagero', 'count', 999999),
+  jsonb_build_object('day', current_date, 'event', 'negativo', 'count', -5)));
+select public.log_usage(jsonb_build_array(jsonb_build_object('day', current_date, 'event', 'lista', 'count', 5)));
+select t.as('bia');
+select public.log_usage(jsonb_build_array(jsonb_build_object('day', current_date, 'event', 'lista', 'count', 1)));
+select t.fails($q$ select * from public.usage_daily $q$, 'ninguém lê a tabela de uso direto');
+select t.fails($q$ insert into public.usage_daily (user_id, day, event, count) values (auth.uid(), current_date, 'x', 1) $q$, 'ninguém grava na tabela de uso direto');
+select t.fails($q$ select * from public.app_admins $q$, 'ninguém lê quem administra');
+select t.fails($q$ insert into public.app_admins (user_id) values (auth.uid()) $q$, 'ninguém se torna administrador sozinho');
+select t.fails($q$ select public.log_usage('{"a":1}'::jsonb) $q$, 'uso fora do formato é recusado');
+select t.ok(not public.is_admin(), 'conta comum não é administradora');
+select t.fails($q$ select public.admin_metrics(30) $q$, 'conta comum não vê os números');
+reset role;
+select t.ok((select count = 10 from public.usage_daily where event = 'lista' and user_id = (select id from auth.users where email = 'ana')), 'o uso do mesmo dia é somado');
+select t.ok((select count(*) = 0 from public.usage_daily where event not in ('lista', 'escanear', 'exagero')), 'nome estranho, data errada e número negativo ficam de fora');
+select t.ok((select max(count) <= 1000 from public.usage_daily), 'um envio não infla a contagem sem limite');
+insert into public.app_admins (user_id) select id from auth.users where email = 'caio';
+set role authenticated;
+select t.as('bia');
+select public.log_usage((select jsonb_agg(jsonb_build_object('day', current_date, 'event', 'lixo_' || n, 'count', 1)) from generate_series(1, 90) n));
+reset role;
+select t.ok((select count(*) <= 60 from public.usage_daily where user_id = (select id from auth.users where email = 'bia')), 'uma conta não enche a tabela de uso');
+delete from public.usage_daily where event like 'lixo_%';
+set role authenticated;
+select t.as('ana');
+select t.set('casa3', public.create_household('Casa nova', 'Ana')::text);
+select t.set('convite3', public.create_invite(t.get('casa3')::uuid));
+insert into items (id, household_id, name, sector, location, status, changed_at)
+  values (gen_random_uuid(), t.get('casa3')::uuid, 'Segredo da casa', 'mercearia', 'armario', 'tem', now());
+select t.as('bia');
+select public.join_household(t.get('convite3'), 'Bia');
+select t.as('caio');
+select t.ok(public.is_admin(), 'quem foi cadastrado administra');
+select t.set('numeros', public.admin_metrics(30)::text);
+select t.ok((t.get('numeros')::jsonb->>'accounts')::int = 3, 'conta as contas');
+select t.ok((t.get('numeros')::jsonb->>'active')::int = 2, 'conta quem usou no período');
+select t.ok((select (e->>'times')::int = 11 and (e->>'people')::int = 2
+  from jsonb_array_elements(t.get('numeros')::jsonb->'tools') e where e->>'event' = 'lista'), 'soma vezes e pessoas por ferramenta');
+select t.ok((t.get('numeros')::jsonb->'steps'->>'house')::int = 2 and (t.get('numeros')::jsonb->'steps'->>'item')::int = 2
+  and (t.get('numeros')::jsonb->'steps'->>'purchase')::int = 0, 'conta até onde cada conta chegou');
+select t.ok(t.get('numeros') !~* 'segredo|casa nova|ana|bia|00000000', 'os números não trazem nome, item nem identificação');
+select t.ok((select count(*) = 0 from items where household_id = t.get('casa3')::uuid), 'quem administra não vê a despensa dos outros');
+
+do $$ begin raise notice '## Excluir a conta'; end $$;
+select t.as('ana');
+select public.delete_my_account();
+reset role;
+select t.ok((select count(*) = 0 from auth.users where email = 'ana'), 'a conta some');
+select t.ok((select count(*) = 0 from public.usage_daily where user_id = '00000000-0000-0000-0000-00000000000a'), 'o uso registrado some junto');
+select t.ok((select role = 'owner' from public.household_members where household_id = t.get('casa3')::uuid), 'a casa continua com quem ficou, que passa a ser responsável');
+select t.ok((select count(*) = 1 from public.items where household_id = t.get('casa3')::uuid), 'e os itens da casa continuam');
+set role authenticated;
+select t.as('bia');
+select public.delete_my_account();
+reset role;
+select t.ok((select count(*) = 0 from public.households where id = t.get('casa3')::uuid), 'a casa de quem estava só é apagada junto');
+select t.ok((select count(*) = 1 from auth.users), 'as outras contas não são tocadas');
+
 do $$ begin raise notice '## Visitante sem login'; end $$;
 set role anon;
 select t.as('ninguem');
@@ -231,4 +299,8 @@ select t.fails($q$ select * from public.items $q$, 'visitante não lê itens');
 select t.fails($q$ select * from public.prices $q$, 'visitante não lê preços');
 select t.fails($q$ select public.my_households() $q$, 'visitante não chama as funções');
 select t.fails($q$ select public.create_household('x', 'y') $q$, 'visitante não cria casa');
+select t.fails($q$ select public.log_usage('[]'::jsonb) $q$, 'visitante não registra uso');
+select t.fails($q$ select public.is_admin() $q$, 'visitante não consulta administração');
+select t.fails($q$ select public.admin_metrics(30) $q$, 'visitante não vê os números');
+select t.fails($q$ select public.delete_my_account() $q$, 'visitante não exclui conta');
 reset role;

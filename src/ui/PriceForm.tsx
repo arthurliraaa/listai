@@ -173,7 +173,9 @@ export function PriceForm({
       const name = changes.prices?.[0]?.itemName ?? typeName;
       const message =
         kind === 'cart' ? `${name} no carrinho.` : `Preço de ${name} anotado em ${market.name}.`;
-      if (apply(changes, message)) onDone();
+      if (!apply(changes, message)) return;
+      session.track('anotou_preco');
+      onDone();
     } catch (e) {
       setError((e as Error).message);
     }

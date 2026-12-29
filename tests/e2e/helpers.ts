@@ -45,6 +45,22 @@ export async function openTab(
   await nav.getByRole('link', { name: new RegExp(`^${name}`) }).click();
 }
 
+/** Usa o app sem servidor, só com os dados do aparelho. Não existe na versão publicada. */
+export const onDevice = (page: Page) =>
+  page.addInitScript(() => localStorage.setItem('feira.backend', 'local'));
+
+/** Cria a conta e a casa pela tela, como quem chega pela apresentação. */
+export async function enter(page: Page, email = 'ana@teste.com') {
+  await page.goto('/entrar?modo=criar');
+  await page.getByLabel('E-mail').fill(email);
+  await page.getByLabel('Senha').fill('senha-segura');
+  await page.locator('form').getByRole('button', { name: 'Criar conta' }).click();
+  await page.getByLabel('Nome da casa').fill('Casa Teste');
+  await page.getByLabel('Seu nome').first().fill('Ana');
+  await page.getByRole('button', { name: 'Criar casa' }).click();
+  await expect(page.getByRole('navigation', { name: 'Principal' })).toBeVisible();
+}
+
 /** A casa fica no cabeçalho do Início. */
 export async function openHouse(page: Page) {
   await openTab(page, 'Início');

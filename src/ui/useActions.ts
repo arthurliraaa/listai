@@ -5,7 +5,8 @@ import type { Changes } from '../data/store';
 import { guess } from '../domain/catalog';
 import { isoDate } from '../domain/dates';
 import { createEvent, undoEvent } from '../domain/events';
-import { createItem, remove, restore, type ItemInput } from '../domain/items';
+import { createItem, remove, restore, setStatus, type ItemInput } from '../domain/items';
+import { STATUS_NAMES, type Status } from '../domain/sectors';
 import { finishShopping } from '../domain/shopping';
 import { COLLECTIONS, type Item, type Stamped, type StockEvent } from '../domain/types';
 import { SessionContext } from './session';
@@ -57,8 +58,39 @@ export function useActions() {
       return true;
     }
 
+    /** Salva a mudança e mostra um aviso com "Desfazer". */
+    function change(updated: Item[], message: string, event?: StockEvent['kind']): boolean {
+      const previous = updated.map((i) => session.store.get('items', i.id));
+      const first = previous[0];
+      const record = event && first ? createEvent(first, event, { id: newId(), today: isoDate() }) : null;
+      const ok = attempt(() => session.store.save({ items: updated, events: record ? [record] : [] }));
+      if (!ok) return false;
+      if (event) session.track(event === 'used' ? 'usou' : 'estragou');
+      toast(message, {
+        label: 'Desfazer',
+        run: () =>
+          attempt(() => {
+            const items = previous.flatMap((p) => {
+              const current = p && session.store.get('items', p.id);
+              return p && current ? [restore(p, current)] : [];
+            });
+            const saved = record && session.store.get('events', record.id);
+            session.store.save({ items, events: saved ? [undoEvent(saved)] : [] });
+          }),
+      });
+      return true;
+    }
+
     return {
       apply,
+      change,
+
+      /** Muda a situação em casa pelo toque na etiqueta ou no item. */
+      setStatus(item: Item, status: Status) {
+        if (status === item.status) return;
+        const message = `${item.name}: ${STATUS_NAMES[status].toLowerCase()}.`;
+        if (change([setStatus(item, status)], message)) session.track('mudou_situacao');
+      },
 
       /** Salva sem aviso, quando o resultado já aparece na tela. */
       record: (changes: Changes) => attempt(() => session.store.save(changes)),
@@ -81,38 +113,19 @@ export function useActions() {
       save: (items: Item[]) => attempt(() => session.store.save({ items })),
 
       /** Leva para casa o que está no carrinho ou marcado na lista. */
-      finish(keep?: Set<string>): boolean {
+      finish(keep?: Set<string>, expires?: ReadonlyMap<string, string>): boolean {
         const changes = finishShopping(session.store.all('items'), session.store.all('prices'), {
           purchaseId: newId(),
           today: isoDate(),
           keep,
+          expires,
         });
         const message = changes.items.length
           ? `${plural(changes.items.length, 'item guardado', 'itens guardados')} em casa.`
           : 'Compra finalizada.';
-        return apply(changes, message);
-      },
-
-      /** Salva a mudança e mostra um aviso com "Desfazer". */
-      change(updated: Item[], message: string, event?: StockEvent['kind']): boolean {
-        const previous = updated.map((i) => session.store.get('items', i.id));
-        const first = previous[0];
-        const record = event && first ? createEvent(first, event, { id: newId(), today: isoDate() }) : null;
-        const ok = attempt(() => session.store.save({ items: updated, events: record ? [record] : [] }));
-        if (!ok) return false;
-        toast(message, {
-          label: 'Desfazer',
-          run: () =>
-            attempt(() => {
-              const items = previous.flatMap((p) => {
-                const current = p && session.store.get('items', p.id);
-                return p && current ? [restore(p, current)] : [];
-              });
-              const saved = record && session.store.get('events', record.id);
-              session.store.save({ items, events: saved ? [undoEvent(saved)] : [] });
-            }),
-        });
-        return true;
+        const ok = apply(changes, message);
+        if (ok) session.track('finalizou');
+        return ok;
       },
     };
   }, [session, toast]);

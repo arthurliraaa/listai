@@ -1,5 +1,5 @@
 // Só anotar um preço, dizendo em qual mercado e quando. Não mexe na lista nem no carrinho.
-import { useNavigate, useSearchParams } from 'react-router';
+import { useLocation, useSearchParams } from 'react-router';
 import { shortDate } from '../../domain/dates';
 import { findByName } from '../../domain/items';
 import { pricesFor, reference } from '../../domain/prices';
@@ -9,6 +9,7 @@ import { MarketChoice, NewMarketForm } from '../../ui/MarketPicker';
 import { PriceForm } from '../../ui/PriceForm';
 import { priceLabel } from '../../ui/priceParts';
 import { useSession } from '../../ui/session';
+import { useLeave } from '../../ui/useLeave';
 import { TypeCard } from '../../ui/TypeCard';
 import { TypePicker } from '../../ui/TypePicker';
 
@@ -45,7 +46,8 @@ function LastByMarket({ name }: { name: string }) {
 
 export function Annotate() {
   const [params, setParams] = useSearchParams();
-  const navigate = useNavigate();
+  const leave = useLeave();
+  const from = (useLocation().state as { from?: string } | null)?.from;
   const type = params.get('tipo')?.trim() ?? '';
   const { markets, current } = useMarkets();
 
@@ -72,7 +74,7 @@ export function Annotate() {
             subject={{ itemName: type }}
             market={current}
             mode="note"
-            onDone={() => navigate(`/precos?tipo=${encodeURIComponent(type)}`, { replace: true })}
+            onDone={() => leave(`/precos?tipo=${encodeURIComponent(type)}`, from === type)}
           />
           <LastByMarket name={type} />
         </>

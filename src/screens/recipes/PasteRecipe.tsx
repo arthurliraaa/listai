@@ -2,11 +2,13 @@ import { ClipboardPaste } from 'lucide-react';
 import { useState } from 'react';
 import { readRecipeText, type ImportedRecipe } from '../../domain/recipeImport';
 import { Field } from '../../ui/parts';
+import { useSession } from '../../ui/session';
 import { styles } from '../../ui/styles';
 import { plural } from '../../ui/syncText';
 
 /** Texto copiado de uma receita: o app separa as partes e preenche o formulário para a pessoa conferir. */
 export function PasteRecipe({ onRead }: { onRead: (recipe: ImportedRecipe) => void }) {
+  const session = useSession();
   const [open, setOpen] = useState(false);
   const [text, setText] = useState('');
   const [message, setMessage] = useState('');
@@ -19,6 +21,7 @@ export function PasteRecipe({ onRead }: { onRead: (recipe: ImportedRecipe) => vo
       setError('Não encontrei ingredientes nesse texto. Deixe um por linha, como "2 ovos".');
       return;
     }
+    session.track('colou_receita');
     onRead(recipe);
     setOpen(false);
     setText('');
@@ -50,7 +53,7 @@ export function PasteRecipe({ onRead }: { onRead: (recipe: ImportedRecipe) => vo
               id="recipe-text"
               rows={8}
               autoFocus
-              className="bg-surface shadow-soft w-full rounded-3xl px-4.5 py-3 text-base"
+              className="bg-surface shadow-soft border-edge w-full rounded-3xl border px-4.5 py-3 text-base"
               placeholder="Cole ou escreva a receita inteira: nome, ingredientes e modo de preparo."
               value={text}
               onChange={(e) => {

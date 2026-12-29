@@ -1,7 +1,7 @@
 // Criar conta em projetos com configurações diferentes de confirmação de e-mail.
 import { expect, test, type Page } from '@playwright/test';
 import { createFakeSupabase, type SignupMode } from './fake-supabase';
-import { openHouse, sees, watchErrors } from './helpers';
+import { sees, watchErrors } from './helpers';
 
 async function open(browser: import('@playwright/test').Browser, mode: SignupMode) {
   const server = createFakeSupabase(mode);
@@ -9,9 +9,7 @@ async function open(browser: import('@playwright/test').Browser, mode: SignupMod
   const context = await browser.newContext({ serviceWorkers: 'block' });
   await server.connect(context);
   const page = await context.newPage();
-  await page.goto('/');
-  await openHouse(page);
-  await page.getByRole('button', { name: 'Criar conta' }).first().click();
+  await page.goto('/entrar?modo=criar');
   return page;
 }
 async function create(page: Page, password: string) {
@@ -54,12 +52,11 @@ test('esqueci a senha: pede o link, abre o link e troca a senha', async ({ brows
   await server.connect(context);
   const page = await context.newPage();
   const errors = watchErrors(page);
-  await page.goto('/');
-  await openHouse(page);
-  await page.getByRole('button', { name: 'Criar conta' }).first().click();
+  await page.goto('/entrar?modo=criar');
   await create(page, 'senha-antiga');
   await sees(page, 'Criar a casa');
   await page.getByRole('button', { name: 'Sair da conta' }).click();
+  await page.getByRole('link', { name: 'Já tenho conta' }).click();
 
   await page.getByRole('button', { name: 'Esqueci a senha' }).click();
   await sees(page, 'Escreva seu e-mail');

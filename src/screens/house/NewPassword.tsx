@@ -18,7 +18,7 @@ export function NewPassword() {
     if (password.length < 8) throw new Error('A senha precisa ter pelo menos 8 caracteres.');
     await session.updatePassword(password);
     toast('Senha trocada.');
-    navigate('/casa', { replace: true });
+    navigate('/', { replace: true });
   }
 
   if (!session.user)

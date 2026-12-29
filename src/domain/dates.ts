@@ -38,12 +38,20 @@ function toUTC(iso: string): number {
 
 export const isValidDate = (iso: string) => !Number.isNaN(toUTC(iso));
 export const daysBetween = (from: string, to: string) => Math.round((toUTC(to) - toUTC(from)) / 86_400_000);
+/** O mesmo dia, `days` dias depois. */
+export const addDays = (iso: string, days: number) =>
+  new Date(toUTC(iso) + days * 86_400_000).toISOString().slice(0, 10);
 export const shortDate = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
 export const longDate = (date = new Date()) =>
   `${WEEKDAYS[date.getDay()]}, ${date.getDate()} de ${MONTHS[date.getMonth()]}`;
 /** "sáb., 02/01" */
 export const weekdayDate = (iso: string) =>
   `${WEEKDAYS[new Date(toUTC(iso)).getUTCDay()]!.slice(0, 3).toLowerCase()}., ${shortDate(iso)}`;
+/** O mês (AAAA-MM) de `back` meses atrás. */
+export const monthBefore = (today: string, back: number) =>
+  new Date(Date.UTC(Number(today.slice(0, 4)), Number(today.slice(5, 7)) - 1 - back, 1))
+    .toISOString()
+    .slice(0, 7);
 export const monthName = (iso: string) => MONTHS[Number(iso.slice(5, 7)) - 1];
 
 export function greeting(hour: number): string {

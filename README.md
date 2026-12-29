@@ -62,13 +62,17 @@ O Listaí é um aplicativo web que se instala no celular (PWA). Ele ajuda quem c
 | Recurso | Explicação |
 |---|---|
 | 🥫 **Despensa** | Situação, local, quantidade, validade e marca preferida. O setor e o local são sugeridos pelo nome. |
-| ⏰ **Alerta de validade** | Opcional. Avisa no dia ou 1, 3, 7, 15 ou 30 dias antes. Aparece no Início e como número na barra, só com o app aberto. |
-| 👨‍👩‍👧 **Casa compartilhada** | Conta por e-mail e senha, convite por link e sincronização entre os aparelhos ([como configurar](docs/supabase.md)). |
+| 🏷️ **Situação em um toque** | Toque na etiqueta do item para trocar entre *Tem*, *Acabando* e *Falta*, com **Desfazer**. |
+| ⏰ **Alerta de validade** | Opcional. Ao finalizar a compra, o app pergunta a validade do que estraga rápido. Avisa no dia ou 1, 3, 7, 15 ou 30 dias antes. Aparece no Início e como número na barra, só com o app aberto. |
+| 🗑️ **Desperdício** | O que estragou nos últimos 6 meses e o que mais se perde. |
+| 👨‍👩‍👧 **Casa compartilhada** | Conta obrigatória por e-mail e senha, convite por link e sincronização entre os aparelhos ([como configurar](docs/supabase.md)). |
 
 ### 🛍️ No mercado
 
 | Recurso | Explicação |
 |---|---|
+| 📝 **Lista em lote** | Escreva `2 kg de arroz, leite, pão` ou cole uma lista do WhatsApp. O que foi marcado vai para **No carrinho**. |
+| 🔁 **Hora de repor?** | Depois de três compras, sugere o item pelo intervalo de costume. |
 | 📷 **Modo mercado** | Código de barras pela câmera, por foto ou digitado. Item sem código é escolhido pelo nome. Preço por unidade ou por kg. |
 | 🏷️ **Preço por foto** | Fotografe a etiqueta da prateleira e confira o valor preenchido. Na primeira vez precisa de internet para baixar o leitor (cerca de 5 MB). |
 | 🧮 **Carrinho e previsão** | Total do carrinho mais a estimativa do que falta na lista, comparados com a última feira. |
@@ -95,6 +99,9 @@ O Listaí é um aplicativo web que se instala no celular (PWA). Ele ajuda quem c
 
 ## 🔒 Privacidade
 
+- 🔑 É preciso entrar para usar o app publicado, e só quem é da casa vê os dados dela.
+- 📊 O app conta **quais ferramentas são usadas** e quantas vezes por dia, por conta. Nunca o que está escrito nelas. Quem administra vê só os totais.
+- 📦 Em **Casa**, dá para baixar uma cópia dos dados e excluir a conta.
 - 🖼️ A foto da etiqueta é lida no próprio celular e **não é enviada**.
 - 🔎 Para achar o nome de um produto novo, **só o código de barras** é enviado ao [Open Food Facts](https://world.openfoodfacts.org) (licença ODbL). Muitos produtos podem não estar lá.
 

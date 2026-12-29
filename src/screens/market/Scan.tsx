@@ -13,6 +13,7 @@ import { useMarkets } from '../../ui/market';
 import { MarketSelect, NewMarketForm } from '../../ui/MarketPicker';
 import { PriceForm, type Subject } from '../../ui/PriceForm';
 import { Scanner } from '../../ui/Scanner';
+import { lastPlace } from '../../ui/lastPlace';
 import { useSession } from '../../ui/session';
 import { styles } from '../../ui/styles';
 import { TypeCard } from '../../ui/TypeCard';
@@ -121,6 +122,7 @@ function Result({ code, market, onDone }: { code: string; market: Market; onDone
 }
 
 export function Scan() {
+  const session = useSession();
   useWakeLock(true);
   const [params, setParams] = useSearchParams();
   const code = normalizeBarcode(params.get('codigo') ?? '');
@@ -129,6 +131,7 @@ export function Scan() {
   const [last, setLast] = useState(code ?? '');
   const open = (read: string) => {
     setLast(read);
+    session.track('leu_codigo');
     setParams({ codigo: read }, { replace: true });
   };
   const again = () => setParams({}, { replace: true });
@@ -138,7 +141,7 @@ export function Scan() {
       title="Escanear"
       header={
         <>
-          <BackLink to="/" label="Fechar o leitor" />
+          <BackLink fixed to={lastPlace()} label="Fechar o leitor" />
           <h1 className="sr-only">Escanear produto</h1>
           <span className="flex-1" />
           {current && <MarketSelect markets={markets} current={current} onNew={() => setAdding(true)} />}

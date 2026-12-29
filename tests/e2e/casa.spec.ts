@@ -22,11 +22,16 @@ test('compartilhar a casa: conta, convite, sincronização e saída', async ({ b
 
   const ana = await person(browser, () => anaOffline);
   const anaErrors = watchErrors(ana);
+  // Dados de antes do login obrigatório, guardados só no aparelho.
+  await ana.goto('/');
+  await ana.evaluate(() => localStorage.setItem('feira.backend', 'local'));
   await ana.goto('/lista');
   await ana.getByRole('textbox', { name: 'Adicionar à lista' }).fill('Café');
   await ana.getByRole('button', { name: 'Adicionar', exact: true }).click();
+  await ana.evaluate(() => localStorage.removeItem('feira.backend'));
 
-  await openHouse(ana);
+  await ana.goto('/lista');
+  await expect(ana).toHaveURL(/\/entrar$/);
   await ana.getByLabel('E-mail').fill('ana@teste.com');
   await ana.getByLabel('Senha').fill('errada');
   await ana.locator('form').getByRole('button', { name: 'Entrar' }).click();
@@ -39,6 +44,10 @@ test('compartilhar a casa: conta, convite, sincronização e saída', async ({ b
   await ana.getByLabel('Nome da casa').fill('Casa Lira');
   await ana.getByLabel('Seu nome').first().fill('Ana');
   await ana.getByRole('button', { name: 'Criar casa' }).click();
+  // Volta para a tela que tinha pedido, e o Início lembra do que ficou no aparelho.
+  await expect(ana).toHaveURL(/\/lista$/);
+  await openTab(ana, 'Início');
+  await ana.getByRole('link', { name: /Há itens guardados só neste aparelho/ }).click();
   await sees(ana, 'Levar o que estava neste aparelho?');
   await ana.getByRole('button', { name: 'Levar para a casa' }).click();
   await sees(ana, 'Enviado para a casa: 1 item');
@@ -54,13 +63,13 @@ test('compartilhar a casa: conta, convite, sincronização e saída', async ({ b
   const biaErrors = watchErrors(bia);
   await bia.goto(link);
   await sees(bia, 'Você recebeu um convite');
-  await expect(bia).toHaveURL(/\/casa$/);
+  await expect(bia).toHaveURL(/\/entrar$/);
   await signUp(bia, 'bia@teste.com');
   await sees(bia, 'Entrar com convite');
   await expect(bia.getByLabel('Código do convite')).toHaveValue('ABCDEF1234');
   await bia.getByLabel('Seu nome').first().fill('Bia');
   await bia.getByRole('button', { name: 'Entrar na casa' }).click();
-  await sees(bia, 'Bia (você)');
+  await expect(bia.getByRole('navigation', { name: 'Principal' })).toBeVisible();
   await openTab(bia, 'Lista');
   await sees(bia, 'Café');
 
@@ -136,11 +145,11 @@ test('compartilhar a casa: conta, convite, sincronização e saída', async ({ b
   expect(left.filter((k) => k.startsWith('feira.casa.'))).toEqual([]);
 
   await bia.getByRole('button', { name: 'Sair da conta' }).click();
-  await sees(bia, 'Entre para compartilhar');
+  await expect(bia.getByRole('link', { name: 'Já tenho conta' })).toBeVisible();
   const keys = await bia.evaluate(() => Object.keys(localStorage));
   expect(keys.filter((k) => k.startsWith('feira.casa.') || k === 'feira.sessao')).toEqual([]);
-  await openTab(bia, 'Lista');
-  await expect(bia.getByText('Café')).toHaveCount(0);
+  await bia.goto('/lista');
+  await expect(bia).toHaveURL(/\/entrar$/);
 
   await ana.goto('/'); // o detalhe da receita não tem a barra inferior
   await openHouse(ana);

@@ -3,6 +3,7 @@ import { guess } from './catalog';
 import { alive, createItem, findByName, finishPurchase, isOnList, parseQuantity, updateItem } from './items';
 import { createPrice, createProduct, findProduct, updatePrice, type ProductInput } from './market';
 import { cartOf, livePrices } from './prices';
+import type { SectorId } from './sectors';
 import type { Item, Price, PriceUnit, Product } from './types';
 
 export interface Changes {
@@ -150,6 +151,16 @@ export function leftovers(items: Item[], prices: Price[]) {
   );
 }
 
+const PERISHABLE: readonly SectorId[] = ['hortifruti', 'acougue', 'frios', 'padaria'];
+
+/** Perecíveis desta compra que voltariam para casa sem validade, e por isso sem alerta. */
+export function withoutExpiry(items: Item[], prices: Price[]) {
+  const dated = new Set(cartOf(livePrices(prices)).flatMap((p) => (p.expiresOn ? [p.itemId] : [])));
+  return finishing(items, prices).filter(
+    (i) => PERISHABLE.includes(i.sector) && i.location !== 'freezer' && !dated.has(i.id),
+  );
+}
+
 /** Soma o que havia com o que foi comprado. null: medidas que não se comparam (fica para conferir). */
 function together(old: Item, quantity: number | null, unit: Item['unit']) {
   if (old.quantity === null) return { quantity, unit };
@@ -161,12 +172,25 @@ function together(old: Item, quantity: number | null, unit: Item['unit']) {
 /**
  * Finaliza a feira: o que está marcado (ou no carrinho) volta para casa, com a quantidade e a
  * validade informadas, e os preços do carrinho viram compra. `keep` são os itens que a pessoa confirmou que
- * ainda tinha em casa: a quantidade soma e vale a validade mais próxima.
+ * ainda tinha em casa: a quantidade soma e vale a validade mais próxima. `expires` são as validades
+ * informadas na hora de finalizar, por item.
  */
 export function finishShopping(
   items: Item[],
   prices: Price[],
-  { purchaseId, today, now, keep }: { purchaseId: string; today: string; now?: number; keep?: Set<string> },
+  {
+    purchaseId,
+    today,
+    now,
+    keep,
+    expires,
+  }: {
+    purchaseId: string;
+    today: string;
+    now?: number;
+    keep?: Set<string>;
+    expires?: ReadonlyMap<string, string>;
+  },
 ): Changes & { items: Item[]; prices: Price[] } {
   const cart = cartOf(livePrices(prices));
   const inCart = new Set(cart.map((p) => p.itemId));
@@ -176,19 +200,18 @@ export function finishShopping(
   const stored = finishPurchase(marked, now).map((item) => {
     const lines = cart.filter((p) => p.itemId === item.id);
     const old = keep?.has(item.id) ? items.find((i) => i.id === item.id)! : null;
-    // Sem quantidade comprada não há como somar: fica "Tem" sem quantidade, com a validade antiga.
-    if (!lines.length) return old ? updateItem(item, { expiresOn: old.expiresOn }, now) : item;
+    const dates = [...lines.map((p) => p.expiresOn), old?.expiresOn, expires?.get(item.id)]
+      .flatMap((d) => d ?? [])
+      .sort();
+    const expiresOn = dates[0] ?? null;
+    // Sem quantidade comprada não há como somar: fica "Tem" sem quantidade.
+    if (!lines.length) return expiresOn ? updateItem(item, { expiresOn }, now) : item;
     const sameUnit = lines.every((p) => p.per === lines[0]!.per);
     const quantity = sameUnit
       ? Math.round(lines.reduce((total, p) => total + p.quantity, 0) * 1000) / 1000
       : null;
     const bought = { quantity, unit: lines[0]!.per };
-    const dates = [...lines.map((p) => p.expiresOn), old?.expiresOn].flatMap((d) => d ?? []).sort();
-    return updateItem(
-      item,
-      { ...(old ? together(old, quantity, bought.unit) : bought), expiresOn: dates[0] ?? null },
-      now,
-    );
+    return updateItem(item, { ...(old ? together(old, quantity, bought.unit) : bought), expiresOn }, now);
   });
   return {
     items: stored,

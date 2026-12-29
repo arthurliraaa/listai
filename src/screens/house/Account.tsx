@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useSearchParams } from 'react-router';
 import { savedInvite } from '../../data/invite';
 import { Segmented } from '../../ui/parts';
 import { useSession } from '../../ui/session';
@@ -16,7 +17,10 @@ const MODES = [
 export function Account() {
   const session = useSession();
   const toast = useToast();
-  const [mode, setMode] = useState<(typeof MODES)[number]['id']>('entrar');
+  const [params] = useSearchParams();
+  const [mode, setMode] = useState<(typeof MODES)[number]['id']>(
+    params.get('modo') === 'criar' ? 'criar' : 'entrar',
+  );
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const creating = mode === 'criar';
@@ -45,7 +49,9 @@ export function Account() {
       <p className="text-muted">
         {savedInvite()
           ? 'Você recebeu um convite. Entre ou crie sua conta para participar da casa.'
-          : 'Entre para compartilhar a despensa e a lista com as pessoas da casa.'}
+          : creating
+            ? 'Crie sua conta. Depois é só dar um nome para a casa.'
+            : 'Entre para ver a despensa e a lista da sua casa.'}
       </p>
       <Segmented label="Conta" options={MODES} value={mode} onChange={setMode} />
       <CardForm key={mode} submit={creating ? 'Criar conta' : 'Entrar'} onSubmit={submit}>

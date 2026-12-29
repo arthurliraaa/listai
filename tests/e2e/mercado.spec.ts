@@ -104,6 +104,7 @@ test('uma feira completa: código, item sem código, carrinho, previsão e hist�
   await page.emulateMedia({ colorScheme: 'light' });
   await page.goto('/carrinho');
   await page.getByRole('button', { name: 'Finalizar compra e guardar em casa' }).click();
+  await page.getByRole('button', { name: 'Finalizar sem validade' }).click();
   await sees(page, '2 itens guardados em casa');
   await sees(page, 'Carrinho vazio');
 
@@ -230,7 +231,8 @@ test('tirar do carrinho, desmarcar na lista, código de balança e produto desco
   await expect(page.getByTestId('cart-row')).toHaveCount(1);
 
   await page.goto('/lista');
-  await page.getByRole('checkbox', { name: 'No carrinho: Biscoito' }).uncheck();
+  await page.getByRole('button', { name: 'No carrinho (1)' }).click();
+  await page.getByRole('checkbox', { name: 'No carrinho: Biscoito' }).click();
   await sees(page, '≈ R$ 3,50');
   await page.goto('/carrinho');
   await expect(page.getByTestId('cart-row')).toHaveCount(0);

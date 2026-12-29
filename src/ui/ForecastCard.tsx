@@ -16,8 +16,8 @@ export function useForecast() {
   };
 }
 
-/** Previsão da feira: o que já está no carrinho mais a estimativa do que falta. */
-export function ForecastCard({ children }: { children?: ReactNode }) {
+/** Previsão da feira: o que já está no carrinho mais a estimativa do que falta. `compact`: uma linha só. */
+export function ForecastCard({ compact, children }: { compact?: boolean; children?: ReactNode }) {
   const { total, inCart, remaining, unknown, estimates, last } = useForecast();
   if (!total && !unknown.length) return null;
   if (!total)
@@ -28,6 +28,19 @@ export function ForecastCard({ children }: { children?: ReactNode }) {
       >
         <span className="min-w-0 flex-[1_1_10rem] py-1 text-sm font-bold">
           Anote preços para ver a previsão
+        </span>
+        {children}
+      </section>
+    );
+  if (compact)
+    return (
+      <section
+        aria-label="Previsão da feira"
+        className="bg-fill text-on-fill flex items-center justify-between gap-3 rounded-full py-1.5 pr-1.5 pl-5"
+      >
+        <span className="min-w-0 text-sm leading-tight font-bold">
+          Previsão <span data-testid="forecast-total">{formatMoney(total)}</span>
+          {inCart > 0 && <span className="block">No carrinho {formatMoney(inCart)}</span>}
         </span>
         {children}
       </section>

@@ -22,7 +22,8 @@ export function DonePlan({ plan }: { plan: Plan }) {
   function repeat() {
     try {
       const made = repeatPlan(plan, session.store.all('plans'), session.store.all('planEntries'), newId);
-      if (actions.record({ plans: [made.plan], planEntries: made.entries })) navigate(planPath(made.plan));
+      if (actions.record({ plans: [made.plan], planEntries: made.entries }))
+        void navigate(planPath(made.plan), { replace: true });
     } catch (error) {
       toast((error as Error).message);
     }

@@ -209,6 +209,12 @@ function fakeAccount(server: ReturnType<typeof fakeServer>) {
     signIn: async () => {},
     requestPasswordReset: async () => {},
     updatePassword: async () => {},
+    logUsage: async () => {},
+    isAdmin: async () => false,
+    adminMetrics: async () => {
+      throw new Error('sem permissão');
+    },
+    deleteAccount: async () => {},
     signOut: async () => {
       state.user = null;
       state.household = null;
@@ -426,4 +432,79 @@ test('levar para a casa mantém a feira ligada às receitas, inclusive as que a 
       [feira!.id, 'Café'],
     ],
   );
+});
+
+test('só se sabe se há alguém logado depois da primeira conferência', async () => {
+  const server = fakeAccount(fakeServer());
+  server.state.user = null;
+  const visitor = createSession({ storage: memory(), remote: server.remote, newId: () => 'x' });
+  assert.equal(visitor.ready, false);
+  let calls = 0;
+  visitor.subscribe(() => calls++);
+  await visitor.refresh();
+  assert.equal(visitor.ready, true);
+  assert.equal(calls, 1, 'as telas são avisadas mesmo sem ninguém logado');
+
+  server.remote.user = async () => {
+    throw offlineError();
+  };
+  const offline = createSession({ storage: memory(), remote: server.remote, newId: () => 'x' });
+  await assert.rejects(offline.refresh(), /sem rede/);
+  assert.equal(offline.ready, true, 'sem internet também sai da tela de abertura');
+
+  assert.equal(createSession({ storage: memory(), remote: null, newId: () => 'x' }).ready, true);
+});
+
+test('quem já entrou abre direto, sem esperar o servidor', async () => {
+  const storage = memory();
+  const server = fakeAccount(fakeServer());
+  await createSession({ storage, remote: server.remote, newId: () => 'x' }).createHousehold('Casa', 'Ana');
+  assert.equal(createSession({ storage, remote: server.remote, newId: () => 'x' }).ready, true);
+});
+
+test('excluir a conta limpa o aparelho; se o servidor recusar, nada é apagado', async () => {
+  const storage = memory();
+  const server = fakeAccount(fakeServer());
+  const session = createSession({ storage, remote: server.remote, newId: () => 'x' });
+  await session.createHousehold('Casa', 'Ana');
+  session.store.save({ items: [item('1')] });
+  session.track('lista');
+  assert.ok(storage.getItem('feira.uso'));
+
+  server.remote.deleteAccount = async () => {
+    throw offlineError();
+  };
+  await assert.rejects(session.deleteAccount(), /sem rede/);
+  assert.equal(session.store.all('items').length, 1);
+
+  server.remote.deleteAccount = async () => {};
+  server.remote.signOut = async () => {
+    throw new Error('usuário não existe');
+  };
+  await session.deleteAccount();
+  assert.equal(session.user, null);
+  for (const key of ['feira.casa.casa', 'feira.sessao', 'feira.uso'])
+    assert.equal(storage.getItem(key), null);
+});
+
+test('a cópia dos dados traz o que existe e deixa de fora o que foi excluído', () => {
+  const session = createSession({ storage: memory(), remote: null, newId: () => 'x' });
+  session.store.save({ items: [item('1'), { ...item('2'), deletedAt: at(9) }] });
+  const data = session.exportData() as unknown as { items: Item[]; recipes: unknown[] };
+  assert.deepEqual(
+    data.items.map((i) => i.id),
+    ['1'],
+  );
+  assert.deepEqual(data.recipes, []);
+});
+
+test('sem conta não se conta uso nem se administra', async () => {
+  const storage = memory();
+  const server = fakeAccount(fakeServer());
+  server.state.user = null;
+  server.remote.isAdmin = async () => true;
+  const session = createSession({ storage, remote: server.remote, newId: () => 'x' });
+  session.track('lista');
+  assert.equal(storage.getItem('feira.uso'), null);
+  assert.equal(await session.isAdmin(), false);
 });

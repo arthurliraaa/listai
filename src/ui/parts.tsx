@@ -46,7 +46,7 @@ export function Chip({
       type="button"
       aria-pressed={pressed}
       onClick={onClick}
-      className="border-line aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-bg min-h-11 shrink-0 rounded-full border px-4 text-sm font-bold"
+      className="border-edge aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-bg min-h-11 shrink-0 rounded-full border px-4 text-sm font-bold"
     >
       {children}
     </button>

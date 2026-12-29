@@ -6,6 +6,7 @@ import { SYNC_TEXT, plural } from '../../ui/syncText';
 import { useToast } from '../../ui/toastContext';
 import { ErrorText, SignOutButton } from './common';
 import { useTask } from './useTask';
+import { hasLocal } from './local';
 
 /** Oferece levar para a casa o que foi cadastrado só neste aparelho. */
 function ImportLocal() {
@@ -14,7 +15,7 @@ function ImportLocal() {
   const { busy, error, run } = useTask();
   const [confirming, setConfirming] = useState(false);
   const local = session.localSummary();
-  if (!local.items && !local.prices && !local.recipes && !local.plans) return null;
+  if (!hasLocal(local)) return null;
   const describe = ({ items, prices, recipes, plans }: typeof local) =>
     [
       items && plural(items, 'item', 'itens'),
@@ -77,7 +78,12 @@ function Invite() {
           type="button"
           disabled={busy}
           className={styles.primary}
-          onClick={() => void run(async () => setCode(await session.createInvite()))}
+          onClick={() =>
+            void run(async () => {
+              setCode(await session.createInvite());
+              session.track('convidou');
+            })
+          }
         >
           Convidar alguém
         </button>
@@ -140,7 +146,7 @@ function MemberRow({ member }: { member: Member }) {
         <label className="flex min-h-11 basis-full items-center gap-2.5">
           <input
             type="checkbox"
-            className="size-5 accent-[#5e7f58]"
+            className="check size-6"
             aria-label={`${member.name} pode convidar e remover`}
             disabled={busy}
             checked={Boolean(member.canManage)}

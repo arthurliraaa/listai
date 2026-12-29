@@ -92,7 +92,7 @@ test('alerta de validade: opcional, configurável e com aviso na barra', async (
   await page.getByLabel('Alerta de validade').selectOption({ label: 'Não avisar' });
   await sees(page, 'Alerta desligado');
   await sees(page, 'Vence em 2 dias');
-  await page.getByRole('link', { name: 'Voltar à despensa' }).click();
+  await page.getByRole('link', { name: 'Voltar' }).click();
   await openTab(page, 'Início');
   await expect(page.getByTestId('alert-card')).toHaveCount(1);
   await expect(page.getByTestId('alert-badge')).toHaveText('1');
@@ -116,7 +116,7 @@ test('usar, estragar e desfazer', async ({ page }) => {
   await sees(page, 'Resta 1 pote');
   await page.getByRole('button', { name: 'Estragou' }).click();
   await sees(page, 'Desperdício registrado');
-  await page.getByRole('link', { name: 'Voltar à despensa' }).click();
+  await page.getByRole('link', { name: 'Voltar' }).click();
   await openTab(page, 'Início');
   await sees(page, '1 registro');
   await page.getByRole('button', { name: 'Desfazer' }).click();
@@ -140,10 +140,13 @@ test('lista, finalizar compra, editar e excluir', async ({ page }) => {
   await shot(page, '06-lista');
   await page.getByRole('checkbox', { name: 'No carrinho: Banana' }).check();
   await page.getByRole('button', { name: 'Finalizar compra (1)' }).click();
+  await page.getByRole('group', { name: 'Validade: Banana' }).getByRole('button', { name: '3 dias' }).click();
+  await page.getByRole('button', { name: 'Finalizar', exact: true }).click();
   await sees(page, '1 item guardado em casa');
   await expect(page.getByText('Hortifrúti')).toHaveCount(0);
 
   await openTab(page, 'Despensa');
+  await expect(page.getByTestId('tile').filter({ hasText: 'Banana' })).toContainText('3 dias');
   await page.getByRole('link', { name: /Banana/ }).click();
   await page.getByRole('link', { name: 'Editar' }).click();
   await page.getByLabel('Nome').fill('Banana prata');
@@ -194,6 +197,7 @@ test('tema, tela estreita e uso sem internet', async ({ page, context }) => {
     `/item/${id}`,
     `/editar/${id}`,
     ...market,
+    '/desperdicio',
     '/receitas',
     '/receitas/nova',
   ]) {

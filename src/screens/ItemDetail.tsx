@@ -34,7 +34,7 @@ function Fact({ label, value }: { label: string; value: string }) {
 export function ItemDetail() {
   const { id = '' } = useParams();
   const session = useSession();
-  const { change } = useActions();
+  const { change, setStatus: changeStatus } = useActions();
   const { nameOf } = useMarkets();
   const item = session.store.get('items', id);
 
@@ -119,10 +119,7 @@ export function ItemDetail() {
         label="Situação em casa"
         options={STATUS_OPTIONS}
         value={item.status}
-        onChange={(status) => {
-          if (status !== item.status)
-            change([setStatus(item, status)], `${item.name}: ${STATUS_NAMES[status].toLowerCase()}.`);
-        }}
+        onChange={(status) => changeStatus(item, status)}
       />
 
       <dl className={`${styles.card} grid grid-cols-2 gap-x-4 gap-y-3.5 max-[340px]:grid-cols-1`}>

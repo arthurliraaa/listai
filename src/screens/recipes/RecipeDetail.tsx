@@ -18,6 +18,7 @@ import { useActions } from '../../ui/useActions';
 import { AddToPlan } from '../plans/AddToPlan';
 
 function Detail({ recipe }: { recipe: Recipe }) {
+  const session = useSession();
   const pantry = usePantry();
   const actions = useActions();
   const toast = useToast();
@@ -34,6 +35,7 @@ function Detail({ recipe }: { recipe: Recipe }) {
   }
 
   function cook() {
+    session.track('fez_receita');
     const { items, events, untouched } = cookRecipe(lines, pantry, { newId });
     const note = untouched.length ? ` Confira: ${untouched.join(', ')}.` : '';
     if (!items.length) toast(`Nada para descontar sozinho.${note}`);

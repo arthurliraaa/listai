@@ -1,9 +1,14 @@
-import { useEffect } from 'react';
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router';
+import { useEffect, type ReactNode } from 'react';
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router';
+import { savedInvite } from './data/invite';
 import { isOffline } from './data/remote';
 import type { Session } from './data/session';
+import { screenEvent } from './domain/usage';
+import { Admin } from './screens/Admin';
+import { FirstHouse, ResetPassword, SignIn, Splash } from './screens/Entry';
 import { Home } from './screens/Home';
 import { House } from './screens/house/House';
+import { Landing } from './screens/Landing';
 import { ItemDetail } from './screens/ItemDetail';
 import { EditItem, NewItem } from './screens/ItemForm';
 import { Annotate } from './screens/market/Annotate';
@@ -21,7 +26,9 @@ import { EditRecipe, NewRecipe } from './screens/recipes/RecipeForm';
 import { Recipes } from './screens/recipes/Recipes';
 import { ShoppingList } from './screens/ShoppingList';
 import { Spending } from './screens/Spending';
-import { SessionContext } from './ui/session';
+import { Waste } from './screens/Waste';
+import { rememberPlace } from './ui/lastPlace';
+import { SessionContext, useSession } from './ui/session';
 import { useToast } from './ui/toastContext';
 import { ToastProvider } from './ui/ToastProvider';
 
@@ -54,6 +61,85 @@ function KeepInSync({ session }: { session: Session }) {
   return null;
 }
 
+/** Anota qual tela foi aberta: para contar o uso e para o modo mercado saber para onde voltar. */
+function Watch() {
+  const session = useSession();
+  const { pathname, search } = useLocation();
+  const event = screenEvent(pathname);
+  const inside = !session.cloud || Boolean(session.household);
+  useEffect(() => rememberPlace(pathname, search), [pathname, search]);
+  useEffect(() => {
+    if (event && inside) session.track(event);
+  }, [session, event, inside, pathname]);
+  return null;
+}
+
+/** Com a nuvem ligada, o app só abre para quem entrou e tem uma casa. */
+function Pages() {
+  const session = useSession();
+  const { pathname, search, state } = useLocation();
+  const from = (state as { from?: string } | null)?.from ?? '/';
+
+  if (!session.ready) return <Splash />;
+  if (session.cloud && pathname === '/casa/nova-senha')
+    return (
+      <Column>
+        <ResetPassword />
+      </Column>
+    );
+  if (session.cloud && !session.user) {
+    if (pathname === '/' && !savedInvite()) return <Landing />;
+    if (pathname !== '/entrar') return <Navigate to="/entrar" replace state={{ from: pathname + search }} />;
+    return (
+      <Column>
+        <SignIn />
+      </Column>
+    );
+  }
+  if (session.cloud && !session.household)
+    return (
+      <Column>
+        <FirstHouse />
+      </Column>
+    );
+  return (
+    <Column>
+      <Routes>
+        <Route path="/" element={<Home />} />
+        <Route path="/despensa" element={<Pantry />} />
+        <Route path="/item/:id" element={<ItemDetail />} />
+        <Route path="/novo" element={<NewItem />} />
+        <Route path="/editar/:id" element={<EditItem />} />
+        <Route path="/lista" element={<ShoppingList />} />
+        <Route path="/lista/feiras" element={<Plans />} />
+        <Route path="/lista/feiras/nova" element={<NewPlan />} />
+        <Route path="/lista/feiras/:id" element={<PlanDetail />} />
+        <Route path="/lista/feiras/:id/editar" element={<EditPlan />} />
+        <Route path="/casa" element={<House />} />
+        <Route path="/mercado" element={<Scan />} />
+        <Route path="/mercado/sem-codigo" element={<NoCode />} />
+        <Route path="/carrinho" element={<Cart />} />
+        <Route path="/anotar" element={<Annotate />} />
+        <Route path="/precos" element={<Prices />} />
+        <Route path="/gastos" element={<Spending />} />
+        <Route path="/desperdicio" element={<Waste />} />
+        <Route path="/admin" element={<Admin />} />
+        <Route path="/mercados" element={<Markets />} />
+        <Route path="/receitas" element={<Recipes />} />
+        <Route path="/receitas/nova" element={<NewRecipe />} />
+        <Route path="/receitas/:id" element={<RecipeDetail />} />
+        <Route path="/receitas/:id/editar" element={<EditRecipe />} />
+        <Route path="/entrar" element={<Navigate to={from} replace />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+    </Column>
+  );
+}
+
+const Column = ({ children }: { children: ReactNode }) => (
+  <div className="mx-auto flex h-dvh max-w-130 flex-col">{children}</div>
+);
+
 export function App({ session }: { session: Session }) {
   return (
     <SessionContext value={session}>
@@ -61,34 +147,8 @@ export function App({ session }: { session: Session }) {
         <KeepInSync session={session} />
         {/* A busca da despensa vive no endereço: com transições, digitar rápido perderia letras. */}
         <BrowserRouter useTransitions={false}>
-          <div className="mx-auto flex h-dvh max-w-130 flex-col">
-            <Routes>
-              <Route path="/" element={<Home />} />
-              <Route path="/despensa" element={<Pantry />} />
-              <Route path="/item/:id" element={<ItemDetail />} />
-              <Route path="/novo" element={<NewItem />} />
-              <Route path="/editar/:id" element={<EditItem />} />
-              <Route path="/lista" element={<ShoppingList />} />
-              <Route path="/lista/feiras" element={<Plans />} />
-              <Route path="/lista/feiras/nova" element={<NewPlan />} />
-              <Route path="/lista/feiras/:id" element={<PlanDetail />} />
-              <Route path="/lista/feiras/:id/editar" element={<EditPlan />} />
-              <Route path="/casa" element={<House />} />
-              <Route path="/casa/nova-senha" element={<House />} />
-              <Route path="/mercado" element={<Scan />} />
-              <Route path="/mercado/sem-codigo" element={<NoCode />} />
-              <Route path="/carrinho" element={<Cart />} />
-              <Route path="/anotar" element={<Annotate />} />
-              <Route path="/precos" element={<Prices />} />
-              <Route path="/gastos" element={<Spending />} />
-              <Route path="/mercados" element={<Markets />} />
-              <Route path="/receitas" element={<Recipes />} />
-              <Route path="/receitas/nova" element={<NewRecipe />} />
-              <Route path="/receitas/:id" element={<RecipeDetail />} />
-              <Route path="/receitas/:id/editar" element={<EditRecipe />} />
-              <Route path="*" element={<Navigate to="/" replace />} />
-            </Routes>
-          </div>
+          <Watch />
+          <Pages />
         </BrowserRouter>
       </ToastProvider>
     </SessionContext>

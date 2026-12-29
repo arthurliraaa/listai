@@ -30,6 +30,7 @@ import { Blob } from '../ui/Art';
 import { BackLink, Heading, Screen } from '../ui/layout';
 import { EmptyState, Field, STATUS_OPTIONS, Segmented, itemPath } from '../ui/parts';
 import { useSession } from '../ui/session';
+import { useLeave } from '../ui/useLeave';
 import { styles } from '../ui/styles';
 import { useToast } from '../ui/toastContext';
 import { useActions } from '../ui/useActions';
@@ -85,6 +86,7 @@ function Form({ initial, status, onAnother }: { initial?: Item; status: Status; 
   const actions = useActions();
   const toast = useToast();
   const navigate = useNavigate();
+  const leave = useLeave();
   const [values, setValues] = useState<Values>(() => ({
     name: initial?.name ?? '',
     sector: initial?.sector ?? 'mercearia',
@@ -141,8 +143,10 @@ function Form({ initial, status, onAnother }: { initial?: Item; status: Status; 
       }
       if (!actions.save([saved])) return;
       toast(`${saved.name} salvo.`);
+      if (!initial) session.track('adicionou');
       if (another) onAnother?.();
-      else navigate(initial ? itemPath(saved) : '/despensa', { replace: true });
+      else if (initial) leave(itemPath(saved), true);
+      else navigate('/despensa', { replace: true });
     } catch (e) {
       setError((e as Error).message);
     }

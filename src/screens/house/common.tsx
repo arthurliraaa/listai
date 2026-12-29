@@ -1,4 +1,5 @@
 import { useState, type FormEvent, type InputHTMLAttributes, type ReactNode } from 'react';
+import { useNavigate } from 'react-router';
 import { Field } from '../../ui/parts';
 import { useSession } from '../../ui/session';
 import { styles } from '../../ui/styles';
@@ -56,6 +57,7 @@ export function CardForm({
 
 export function SignOutButton() {
   const session = useSession();
+  const navigate = useNavigate();
   const { busy, error, run } = useTask();
   const [confirming, setConfirming] = useState(false);
   const unsent = session.unsent();
@@ -67,7 +69,11 @@ export function SignOutButton() {
         className={styles.text}
         onClick={() => {
           if (unsent && !confirming) setConfirming(true);
-          else void run(() => session.signOut());
+          else
+            void run(async () => {
+              await session.signOut();
+              void navigate('/', { replace: true });
+            });
         }}
       >
         {confirming
