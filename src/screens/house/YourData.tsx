@@ -1,13 +1,11 @@
-import { ChevronRight } from 'lucide-react';
+import { ChartColumn, Download } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router';
 import { isoDate } from '../../domain/dates';
 import { useSession } from '../../ui/session';
-import { styles } from '../../ui/styles';
-import { DeleteAccount } from './DeleteAccount';
+import { ActionRow } from './rows';
 
 /** Painel de quem administra o app. Quem decide é o servidor; aqui só aparece ou não o link. */
-function AdminLink() {
+export function AdminLink() {
   const session = useSession();
   const [admin, setAdmin] = useState(false);
   useEffect(() => {
@@ -19,15 +17,16 @@ function AdminLink() {
   }, [session]);
   if (!admin) return null;
   return (
-    <Link to="/admin" className={`${styles.card} flex min-h-14 items-center justify-between gap-3 font-bold`}>
-      Uso do Listaí
-      <ChevronRight aria-hidden size={20} />
-    </Link>
+    <ActionRow
+      to="/admin"
+      Icon={ChartColumn}
+      title="Uso do Listaí"
+      detail="Só quem administra o app vê esta linha."
+    />
   );
 }
 
-/** Cópia dos dados e exclusão da conta. */
-export function YourData() {
+export function DownloadData() {
   const session = useSession();
 
   function download() {
@@ -41,20 +40,11 @@ export function YourData() {
   }
 
   return (
-    <>
-      <AdminLink />
-      <section className="flex flex-col gap-1.5 pt-2">
-        <h2>Seus dados</h2>
-        {session.cloud && (
-          <p className="text-muted text-sm">
-            Contamos apenas quais ferramentas são usadas, para melhorar o app. Nunca o que está escrito nelas.
-          </p>
-        )}
-        <button type="button" className={styles.text} onClick={download}>
-          Baixar uma cópia dos dados
-        </button>
-        {session.cloud && <DeleteAccount />}
-      </section>
-    </>
+    <ActionRow
+      Icon={Download}
+      title="Baixar uma cópia dos dados"
+      detail="Um arquivo com tudo o que está no app."
+      onClick={download}
+    />
   );
 }

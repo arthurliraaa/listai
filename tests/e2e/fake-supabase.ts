@@ -232,7 +232,9 @@ export function createFakeSupabase(mode: SignupMode = 'session') {
     names: () => [...tables.items!.values()].map((r) => r.name),
     rows: (table: string) => [...tables[table]!.values()],
     /** Liga um navegador ao servidor falso. offline() devolve true para simular queda de conexão. */
-    async connect(context: BrowserContext, offline: () => boolean = () => false) {
+    /** `firstUse`: deixa o passo a passo aparecer, como no aparelho de quem acabou de chegar. */
+    async connect(context: BrowserContext, offline: () => boolean = () => false, firstUse = false) {
+      if (!firstUse) await context.addInitScript(() => localStorage.setItem('feira.tutorial', 'visto'));
       // Tempo real: a conexão abre e fica muda; os testes sincronizam por outros caminhos.
       await context.routeWebSocket(/fake\.supabase\.co/, () => {});
       await context.route(`${HOST}/**`, async (route) => {

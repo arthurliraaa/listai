@@ -1,3 +1,4 @@
+import { Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import { useSession } from '../../ui/session';
@@ -5,9 +6,10 @@ import { Sheet } from '../../ui/Sheet';
 import { styles } from '../../ui/styles';
 import { useToast } from '../../ui/toastContext';
 import { ErrorText } from './common';
+import { ActionRow } from './rows';
 import { useTask } from './useTask';
 
-export function DeleteAccount() {
+export function DeleteAccount({ row = false }: { row?: boolean }) {
   const session = useSession();
   const toast = useToast();
   const navigate = useNavigate();
@@ -18,9 +20,19 @@ export function DeleteAccount() {
 
   return (
     <>
-      <button type="button" className={styles.textDanger} onClick={() => setAsking(true)}>
-        Excluir minha conta
-      </button>
+      {row ? (
+        <ActionRow
+          danger
+          Icon={Trash2}
+          title="Excluir minha conta"
+          detail="Apaga sua conta para sempre."
+          onClick={() => setAsking(true)}
+        />
+      ) : (
+        <button type="button" className={styles.textDanger} onClick={() => setAsking(true)}>
+          Excluir minha conta
+        </button>
+      )}
       {asking && (
         <Sheet title="Excluir a conta?" onClose={() => setAsking(false)}>
           <p>

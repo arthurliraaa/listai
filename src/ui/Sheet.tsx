@@ -4,10 +4,13 @@ import { styles } from './styles';
 /** Painel que sobe por cima da tela. Fecha com Esc, "Cancelar" ou um toque fora. */
 export function Sheet({
   title,
+  close: closeLabel = 'Cancelar',
   onClose,
   children,
 }: {
   title: string;
+  /** Texto do botão de fechar, para painéis em que não há o que cancelar. */
+  close?: string;
   onClose: () => void;
   children: ReactNode;
 }) {
@@ -38,7 +41,7 @@ export function Sheet({
         <h2>{title}</h2>
         {children}
         <button type="button" className={styles.text} onClick={() => void close()}>
-          Cancelar
+          {closeLabel}
         </button>
       </div>
     </dialog>

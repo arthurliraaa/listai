@@ -10,3 +10,9 @@ export function useSession(): Session {
   useSyncExternalStore(session.subscribe, session.getVersion);
   return session;
 }
+
+/** Quem criou a casa, ou recebeu essa permissão, pode chamar outras pessoas. */
+export function canInvite(session: Session) {
+  const me = session.household?.members.find((m) => m.userId === session.user?.id);
+  return me?.canManage ?? me?.role === 'owner';
+}

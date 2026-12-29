@@ -1,9 +1,12 @@
+import { LogOut } from 'lucide-react';
 import { useState, type FormEvent, type InputHTMLAttributes, type ReactNode } from 'react';
 import { useNavigate } from 'react-router';
 import { Field } from '../../ui/parts';
+import { Sheet } from '../../ui/Sheet';
 import { useSession } from '../../ui/session';
 import { styles } from '../../ui/styles';
 import { plural } from '../../ui/syncText';
+import { ActionRow } from './rows';
 import { useTask } from './useTask';
 
 export function ErrorText({ message }: { message: string }) {
@@ -55,32 +58,47 @@ export function CardForm({
   );
 }
 
-export function SignOutButton() {
+/** Sair da conta. Com mudanças por enviar, avisa antes. */
+export function SignOut({ row = false }: { row?: boolean }) {
   const session = useSession();
   const navigate = useNavigate();
   const { busy, error, run } = useTask();
-  const [confirming, setConfirming] = useState(false);
+  const [asking, setAsking] = useState(false);
   const unsent = session.unsent();
+  const leave = () =>
+    void run(async () => {
+      await session.signOut();
+      void navigate('/', { replace: true });
+    });
+  const start = () => (unsent ? setAsking(true) : leave());
   return (
     <>
-      <button
-        type="button"
-        disabled={busy}
-        className={styles.text}
-        onClick={() => {
-          if (unsent && !confirming) setConfirming(true);
-          else
-            void run(async () => {
-              await session.signOut();
-              void navigate('/', { replace: true });
-            });
-        }}
-      >
-        {confirming
-          ? `${plural(unsent, 'mudança não enviada será perdida', 'mudanças não enviadas serão perdidas')}. Toque de novo para sair.`
-          : 'Sair da conta'}
-      </button>
-      <ErrorText message={error} />
+      {row ? (
+        <ActionRow
+          Icon={LogOut}
+          title="Sair da conta"
+          detail="A despensa e a lista continuam guardadas na casa."
+          disabled={busy}
+          onClick={start}
+        />
+      ) : (
+        <button type="button" disabled={busy} className={styles.text} onClick={start}>
+          Sair da conta
+        </button>
+      )}
+      {!asking && <ErrorText message={error} />}
+      {asking && (
+        <Sheet title="Sair da conta?" onClose={() => setAsking(false)}>
+          <p>{lostText(unsent)}</p>
+          <ErrorText message={error} />
+          <button type="button" disabled={busy} className={styles.danger} onClick={leave}>
+            Sair mesmo assim
+          </button>
+        </Sheet>
+      )}
     </>
   );
 }
+
+export const lostText = (unsent: number) =>
+  `${plural(unsent, 'mudança ainda não enviada será perdida', 'mudanças ainda não enviadas serão perdidas')}. Conecte à internet e sincronize antes para não perder nada.`;

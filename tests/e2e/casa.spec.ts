@@ -11,6 +11,7 @@ async function signUp(page: Page, email: string) {
 }
 
 test('compartilhar a casa: conta, convite, sincronização e saída', async ({ browser }) => {
+  test.slow(); // duas pessoas, do cadastro à saída
   const server = createFakeSupabase();
   let anaOffline = false;
   async function person(b: Browser, offline?: () => boolean) {
@@ -58,6 +59,7 @@ test('compartilhar a casa: conta, convite, sincronização e saída', async ({ b
   await sees(ana, 'ABCDEF1234');
   await shot(ana, '21-convite');
   const link = await ana.getByRole('textbox', { name: 'Link do convite' }).inputValue();
+  await ana.getByRole('button', { name: 'Fechar' }).click();
 
   const bia = await person(browser);
   const biaErrors = watchErrors(bia);
@@ -131,9 +133,11 @@ test('compartilhar a casa: conta, convite, sincronização e saída', async ({ b
   await ana.evaluate(() => window.dispatchEvent(new Event('online')));
   await bia.goto('/casa');
   await sees(bia, 'peça permissão');
+  await ana.getByRole('button', { name: 'Opções de Bia' }).click();
   const allow = ana.getByRole('checkbox', { name: 'Bia pode convidar e remover' });
   await allow.click(); // só fica marcado depois que o servidor responde
   await expect(allow).toBeChecked();
+  await shot(ana, 'casa-opcoes');
   await bia.reload();
   await expect(bia.getByRole('button', { name: 'Convidar alguém' })).toBeVisible();
   await ana.getByRole('button', { name: 'Remover Bia' }).click();
@@ -154,7 +158,8 @@ test('compartilhar a casa: conta, convite, sincronização e saída', async ({ b
   await ana.goto('/'); // o detalhe da receita não tem a barra inferior
   await openHouse(ana);
   await ana.getByRole('button', { name: 'Sair da casa' }).click();
-  await ana.getByRole('button', { name: /Toque de novo/ }).click();
+  await sees(ana, 'Você é a única pessoa da casa');
+  await ana.getByRole('button', { name: 'Sair e apagar tudo' }).click();
   await sees(ana, 'Criar a casa');
 
   expect(anaErrors).toEqual([]);

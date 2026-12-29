@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { forgetInvite, savedInvite } from '../../data/invite';
 import { useSession } from '../../ui/session';
-import { CardForm, SignOutButton, TextField } from './common';
+import { CardForm, SignOut, TextField } from './common';
 import { DeleteAccount } from './DeleteAccount';
 
 function CreateHouse() {
@@ -93,7 +93,7 @@ export function Setup() {
           <JoinHouse />
         </>
       )}
-      <SignOutButton />
+      <SignOut />
       <DeleteAccount />
     </>
   );

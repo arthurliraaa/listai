@@ -1,4 +1,4 @@
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router';
 import { savedInvite } from './data/invite';
 import { isOffline } from './data/remote';
@@ -27,10 +27,12 @@ import { Recipes } from './screens/recipes/Recipes';
 import { ShoppingList } from './screens/ShoppingList';
 import { Spending } from './screens/Spending';
 import { Waste } from './screens/Waste';
+import { markTutorial, sawTutorial } from './ui/firstUse';
 import { rememberPlace } from './ui/lastPlace';
 import { SideNav } from './ui/layout';
+import { SessionContext, canInvite, useSession } from './ui/session';
+import { Tutorial } from './ui/Tutorial';
 import { useDesktop } from './ui/useDesktop';
-import { SessionContext, useSession } from './ui/session';
 import { useToast } from './ui/toastContext';
 import { ToastProvider } from './ui/ToastProvider';
 
@@ -76,6 +78,24 @@ function Watch() {
   return null;
 }
 
+/** Depois de entrar pela primeira vez neste aparelho, mostra como o app funciona. */
+function FirstUse() {
+  const session = useSession();
+  const { pathname } = useLocation();
+  const [open, setOpen] = useState(() => session.cloud && !sawTutorial());
+  // Quem abriu direto a lista ou o leitor já está fazendo algo: espera a pessoa passar pelo Início.
+  if (!open || (pathname !== '/' && pathname !== '/casa')) return null;
+  return (
+    <Tutorial
+      canInvite={canInvite(session)}
+      onClose={() => {
+        markTutorial();
+        setOpen(false);
+      }}
+    />
+  );
+}
+
 /** Com a nuvem ligada, o app só abre para quem entrou e tem uma casa. */
 function Pages() {
   const session = useSession();
@@ -108,6 +128,7 @@ function Pages() {
   return (
     <div className="mx-auto flex h-dvh max-w-130 flex-col lg:max-w-none lg:flex-row">
       {desktop && <SideNav />}
+      <FirstUse />
       <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/despensa" element={<Pantry />} />
