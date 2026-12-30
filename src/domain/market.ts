@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { normalize } from './catalog';
 import { isValidDate } from './dates';
 import { BRAND_MAX, NAME_MAX, parseQuantity, stamp } from './items';
-import { SECTOR_IDS } from './sectors';
+import { SECTOR_IDS, cleanSectorOrder, type SectorId } from './sectors';
 import {
   MARKET_KINDS,
   PRICE_KINDS,
@@ -45,13 +45,20 @@ interface Creation {
 
 export function createMarket(input: MarketInput, { id, now = Date.now() }: Creation): Market {
   const data = parse(marketSchema, { kind: 'loja', ...input });
-  return { ...data, id, deletedAt: null, changedAt: stamp(null, now) };
+  return { ...data, sectorOrder: null, id, deletedAt: null, changedAt: stamp(null, now) };
 }
 
 export function updateMarket(market: Market, patch: Partial<MarketInput>, now = Date.now()): Market {
   const data = parse(marketSchema, { ...market, ...patch });
   return { ...market, ...data, changedAt: stamp(market.changedAt, now) };
 }
+
+/** null volta à ordem comum. */
+export const setSectorOrder = (market: Market, order: SectorId[] | null, now = Date.now()): Market => ({
+  ...market,
+  sectorOrder: cleanSectorOrder(order),
+  changedAt: stamp(market.changedAt, now),
+});
 
 export const findMarket = (markets: Market[], name: string) =>
   markets.find((m) => !m.deletedAt && normalize(m.name) === normalize(name)) ?? null;

@@ -21,6 +21,8 @@ import { Pantry } from './screens/Pantry';
 import { PlanDetail } from './screens/plans/PlanDetail';
 import { EditPlan, NewPlan } from './screens/plans/PlanForm';
 import { Plans } from './screens/plans/Plans';
+import { Eat } from './screens/recipes/Eat';
+import { Menu } from './screens/recipes/Menu';
 import { RecipeDetail } from './screens/recipes/RecipeDetail';
 import { EditRecipe, NewRecipe } from './screens/recipes/RecipeForm';
 import { Recipes } from './screens/recipes/Recipes';
@@ -155,6 +157,8 @@ function Pages() {
         <Route path="/desperdicio" element={<Waste />} />
         <Route path="/admin" element={<Admin />} />
         <Route path="/mercados" element={<Markets />} />
+        <Route path="/comer" element={<Eat />} />
+        <Route path="/cardapio" element={<Menu />} />
         <Route path="/receitas" element={<Recipes />} />
         <Route path="/receitas/nova" element={<NewRecipe />} />
         <Route path="/receitas/:id" element={<RecipeDetail />} />

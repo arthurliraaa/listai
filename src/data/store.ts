@@ -37,7 +37,13 @@ export function createStore({ storage, key }: { storage: KeyValue; key: string }
       for (const item of Object.values(out.items)) {
         if (item.alertDays === undefined) item.alertDays = DEFAULT_ALERT_DAYS;
         if (item.listNote === undefined) item.listNote = null;
+        item.minQuantity ??= null;
+        item.minUnit ??= null;
+        item.addedBy ??= null;
+        item.pickedBy ??= null;
       }
+      for (const event of Object.values(out.events)) event.cents ??= null;
+      for (const market of Object.values(out.markets)) market.sectorOrder ??= null;
       return out;
     } catch {
       // Não descarta em silêncio: guarda uma cópia para recuperar depois.

@@ -402,7 +402,7 @@ test('levar para a casa mantém a feira ligada às receitas, inclusive as que a 
     deletedAt,
     changedAt: at(0),
   });
-  const none = { items: [], events: [], markets: [], products: [], prices: [] };
+  const none = { items: [], events: [], markets: [], products: [], prices: [], meals: [], budgets: [] };
   let n = 0;
   const added = mergeIntoHouse(
     {
@@ -507,4 +507,27 @@ test('sem conta não se conta uso nem se administra', async () => {
   session.track('lista');
   assert.equal(storage.getItem('feira.uso'), null);
   assert.equal(await session.isAdmin(), false);
+});
+
+test('campos e listas novos vão ao banco e voltam iguais; dados antigos ganham o padrão', () => {
+  const meal = { id: 'm', day: '2026-12-29', recipeId: 'r', changedAt: at(1), deletedAt: null };
+  assert.deepEqual(fromRow('meals', toRow('meals', meal, 'casa')), meal);
+  const budget = { id: 'b', limitCents: 80000, changedAt: at(1), deletedAt: null };
+  assert.deepEqual(fromRow('budgets', toRow('budgets', budget, 'casa')), budget);
+  const market = { id: 'm', name: 'A', kind: 'loja', changed_at: at(1), deleted_at: null };
+  assert.deepEqual(fromRow('markets', { ...market, sector_order: ['pet', 'x'] }).sectorOrder, ['pet']);
+  assert.equal(fromRow('markets', market).sectorOrder, null);
+
+  const storage = memory();
+  const old = {
+    items: { a: { id: 'a', name: 'Leite' } },
+    events: { e: { id: 'e' } },
+    markets: { m: { id: 'm' } },
+  };
+  storage.setItem('k', JSON.stringify(old));
+  const store = createStore({ storage, key: 'k' });
+  assert.equal(store.get('items', 'a')!.minQuantity, null);
+  assert.equal(store.get('events', 'e')!.cents, null);
+  assert.equal(store.get('markets', 'm')!.sectorOrder, null);
+  assert.deepEqual(store.all('meals'), []);
 });

@@ -127,6 +127,9 @@ export function ItemDetail() {
         <Fact label="Onde fica" value={LOCATION_NAMES[item.location]} />
         <Fact label="Setor no mercado" value={SECTOR_NAMES[item.sector]} />
         <Fact label="Marca preferida" value={item.brand ?? 'Qualquer uma'} />
+        {item.minQuantity !== null && (
+          <Fact label="Ter sempre no mínimo" value={formatQuantity(item.minQuantity, item.minUnit)} />
+        )}
         {last && (
           <>
             <Fact label="Último preço" value={priceLabel(last)} />
@@ -157,7 +160,9 @@ export function ItemDetail() {
               const message =
                 next.status === 'falta'
                   ? `${item.name} acabou e foi para a lista.`
-                  : `${next.quantity === 1 ? 'Resta' : 'Restam'} ${formatQuantity(next.quantity, next.unit)}.`;
+                  : next.status !== item.status
+                    ? `Abaixo do mínimo: ${item.name} entrou na lista.`
+                    : `${next.quantity === 1 ? 'Resta' : 'Restam'} ${formatQuantity(next.quantity, next.unit)}.`;
               change([next], message, 'used');
             }}
           >

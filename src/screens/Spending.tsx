@@ -3,7 +3,9 @@ import { useState } from 'react';
 import { Link } from 'react-router';
 import { isoDate, monthName, shortDate } from '../domain/dates';
 import { formatMoney, percentChange } from '../domain/money';
-import { monthlySpending, priceChanges } from '../domain/spending';
+import { SECTOR_NAMES } from '../domain/sectors';
+import { monthlySpending, priceChanges, spendingBySector } from '../domain/spending';
+import { BudgetCard } from '../ui/BudgetCard';
 import { BackLink, Heading, Screen } from '../ui/layout';
 import { useMarkets } from '../ui/market';
 import { EmptyState } from '../ui/parts';
@@ -26,6 +28,12 @@ export function Spending() {
   );
   const month = months[index]!;
   const before = months[index - 1];
+  const sectors = spendingBySector(
+    prices,
+    session.store.all('items'),
+    session.store.all('products'),
+    month.purchases.map((p) => p.id),
+  );
   const highest = Math.max(...months.map((m) => m.cents));
   const current = month.month === today.slice(0, 7);
 
@@ -40,6 +48,7 @@ export function Spending() {
         </>
       }
     >
+      <BudgetCard spent={months.at(-1)!.cents} />
       {!highest ? (
         <EmptyState
           title="Nenhuma compra nestes meses"
@@ -95,6 +104,31 @@ export function Spending() {
             </div>
             <p className="text-muted text-sm">Soma as compras finalizadas, só os itens com preço.</p>
           </section>
+
+          {sectors.length > 0 && (
+            <section aria-label="Gasto por setor" className="flex flex-col gap-2">
+              <h2>Para onde foi em {monthName(month.month)}</h2>
+              <ul className="flex flex-col gap-2.5">
+                {sectors.map(({ sector, cents }) => (
+                  <li key={sector} data-testid="sector-spending" className="flex flex-col gap-1 text-sm">
+                    <span className="flex justify-between gap-3">
+                      <strong>{SECTOR_NAMES[sector]}</strong>
+                      <span>
+                        {formatMoney(cents)}{' '}
+                        <span className="text-muted">· {Math.round((cents / month.cents) * 100)}%</span>
+                      </span>
+                    </span>
+                    <span aria-hidden className="bg-line h-2 overflow-hidden rounded-full">
+                      <span
+                        className="bg-accent block h-full rounded-full"
+                        style={{ width: `${(cents / sectors[0]!.cents) * 100}%` }}
+                      />
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
 
           <section className="flex flex-col gap-2">
             <h2>Compras de {monthName(month.month)}</h2>

@@ -153,7 +153,12 @@ test('desperdício do mês ignora o que foi desfeito', () => {
   const e = createEvent(item, 'wasted', { id: '1', today: '2026-11-02', now: NOW });
   const old = createEvent(item, 'wasted', { id: '2', today: '2026-10-31', now: NOW });
   const used = createEvent(item, 'used', { id: '3', today: '2026-11-28', now: NOW });
-  assert.deepEqual(monthSummary([e, old, used], '2026-11-28'), { used: 1, wasted: 1 });
+  assert.deepEqual(monthSummary([e, old, used], '2026-11-28'), {
+    used: 1,
+    wasted: 1,
+    cents: 0,
+    unpriced: 1,
+  });
   assert.equal(monthSummary([undoEvent(e, NOW), old], '2026-11-28').wasted, 0);
 });
 

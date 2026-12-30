@@ -2,7 +2,18 @@
 import { normalize } from './catalog';
 import { findByName } from './items';
 import { findMarket, findProduct } from './market';
-import type { Item, Market, Plan, PlanEntry, Price, Product, Recipe, StockEvent } from './types';
+import type {
+  Budget,
+  Item,
+  Market,
+  Meal,
+  Plan,
+  PlanEntry,
+  Price,
+  Product,
+  Recipe,
+  StockEvent,
+} from './types';
 
 export interface HouseData {
   items: Item[];
@@ -13,6 +24,8 @@ export interface HouseData {
   recipes: Recipe[];
   plans: Plan[];
   planEntries: PlanEntry[];
+  meals: Meal[];
+  budgets: Budget[];
 }
 
 export function mergeIntoHouse(local: HouseData, house: HouseData, newId: () => string): HouseData {
@@ -25,6 +38,8 @@ export function mergeIntoHouse(local: HouseData, house: HouseData, newId: () => 
     recipes: [],
     plans: [],
     planEntries: [],
+    meals: [],
+    budgets: [],
   };
 
   // Receita com o mesmo nome de uma da casa não é repetida. O mapa mantém as feiras ligadas a elas.
@@ -53,6 +68,14 @@ export function mergeIntoHouse(local: HouseData, house: HouseData, newId: () => 
     const recipeId = entry.recipeId && (recipeIds.get(entry.recipeId) ?? entry.recipeId);
     out.planEntries.push({ ...entry, id: newId(), planId, recipeId });
   }
+
+  for (const meal of local.meals) {
+    const recipeId = recipeIds.get(meal.recipeId);
+    if (!meal.deletedAt && recipeId) out.meals.push({ ...meal, id: newId(), recipeId });
+  }
+  // O limite da casa vale mais que o do aparelho.
+  const budget = local.budgets.find((b) => !b.deletedAt && b.limitCents !== null);
+  if (budget && !house.budgets.some((b) => !b.deletedAt)) out.budgets.push({ ...budget, id: newId() });
 
   // Cada mapa leva o id do aparelho ao id correspondente na casa.
   const itemIds = new Map<string, string>();

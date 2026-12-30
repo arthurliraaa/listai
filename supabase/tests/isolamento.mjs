@@ -36,6 +36,8 @@ const TABLES = [
   'recipes',
   'plans',
   'plan_entries',
+  'meals',
+  'budgets',
 ];
 let passed = 0;
 let failed = 0;

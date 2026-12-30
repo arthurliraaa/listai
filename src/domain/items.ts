@@ -2,7 +2,17 @@
 import { z } from 'zod';
 import { normalize } from './catalog';
 import { daysBetween, isValidDate, shortDate } from './dates';
-import { LOCATION_IDS, SECTOR_IDS, STATUS_IDS, UNITS, type Status, type Unit } from './sectors';
+import { applyMinimum } from './minimum';
+import {
+  LOCATION_IDS,
+  SECTOR_IDS,
+  STATUS_IDS,
+  UNITS,
+  sectorOrder,
+  type SectorId,
+  type Status,
+  type Unit,
+} from './sectors';
 import type { Item, Stamped } from './types';
 
 export const NAME_MAX = 60;
@@ -89,9 +99,11 @@ const schema = z.object({
 });
 
 /** Campos como chegam do formulário: quantidade pode ser texto e a unidade, qualquer texto. */
-export type ItemInput = Partial<Omit<Item, 'quantity' | 'unit'>> & {
+export type ItemInput = Partial<Omit<Item, 'quantity' | 'unit' | 'minQuantity' | 'minUnit'>> & {
   quantity?: number | string | null;
   unit?: string | null;
+  minQuantity?: number | string | null;
+  minUnit?: string | null;
 };
 
 type Draft = ItemInput & Pick<Item, 'id' | 'changedAt' | 'deletedAt'>;
@@ -102,6 +114,8 @@ function validate(draft: Draft): Item {
   const data = result.data;
   const quantity = parseQuantity(draft.quantity);
   const unit = quantity === null ? null : (UNITS.find((u) => u === draft.unit) ?? 'un');
+  const minQuantity = parseQuantity(draft.minQuantity) || null;
+  const minUnit = minQuantity === null ? null : (UNITS.find((u) => u === draft.minUnit) ?? 'un');
   return {
     id: draft.id,
     changedAt: draft.changedAt,
@@ -109,6 +123,10 @@ function validate(draft: Draft): Item {
     ...data,
     quantity,
     unit,
+    minQuantity,
+    minUnit,
+    addedBy: draft.addedBy ?? null,
+    pickedBy: draft.pickedBy ?? null,
     checked: data.checked && (data.status !== 'tem' || data.onList),
     // Fora da lista, a anotação da lista não faz sentido.
     listNote: data.status !== 'tem' || data.onList ? data.listNote : null,
@@ -168,11 +186,14 @@ export const restore = <T extends Stamped>(previous: T, current: T, now = Date.n
 
 const byName = (a: Item, b: Item) => a.name.localeCompare(b.name, 'pt-BR');
 
-export function groupBySector(items: Item[]) {
-  return SECTOR_IDS.map((sector) => ({
-    sector,
-    items: items.filter((i) => i.sector === sector).sort(byName),
-  })).filter((g) => g.items.length);
+/** `order`: a ordem dos setores no mercado escolhido. */
+export function groupBySector(items: Item[], order?: readonly SectorId[] | null) {
+  return sectorOrder(order)
+    .map((sector) => ({
+      sector,
+      items: items.filter((i) => i.sector === sector).sort(byName),
+    }))
+    .filter((g) => g.items.length);
 }
 
 export interface ExpiryInfo {
@@ -272,5 +293,5 @@ export const consumeLabel = (item: Item) => (countsDown(item) ? `Usei 1 ${item.u
 
 export const consumeOne = (item: Item, now?: number): Item =>
   countsDown(item)
-    ? updateItem(item, { quantity: Math.round((item.quantity - 1) * 1000) / 1000 }, now)
+    ? applyMinimum(updateItem(item, { quantity: Math.round((item.quantity - 1) * 1000) / 1000 }, now))
     : setStatus(item, 'falta', now);

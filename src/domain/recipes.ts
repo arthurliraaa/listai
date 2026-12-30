@@ -5,6 +5,7 @@ import { guess, normalize } from './catalog';
 import { createEvent } from './events';
 import { ENGLISH_UNITS, translateIngredient } from './english';
 import { NAME_MAX, alive, createItem, expiryInfo, isOnList, setStatus, stamp, updateItem } from './items';
+import { applyMinimum } from './minimum';
 import { sizeLabel } from './market';
 import { byId, latestFirst, pricesFor, productOf, reference } from './prices';
 import type { Ingredient, Item, Price, Product, Recipe, StockEvent } from './types';
@@ -579,7 +580,8 @@ export function cookRecipe(
       continue;
     }
     const left = Math.round(rest * 100) / 100;
-    const next = left <= 0 ? setStatus(item, 'falta', now) : updateItem(item, { quantity: left }, now);
+    const next =
+      left <= 0 ? setStatus(item, 'falta', now) : applyMinimum(updateItem(item, { quantity: left }, now));
     changed.set(item.id, next);
     events.push(createEvent(item, 'used', { id: newId(), today: pantry.today, now }));
   }

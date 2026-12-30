@@ -165,7 +165,7 @@ test('desperdício: por mês e os que mais estragam', () => {
   ];
   const report = wasteReport(events, TODAY);
   assert.equal(report.months.length, 6);
-  assert.deepEqual(report.months.at(-1), { month: '2026-12', wasted: 2, used: 1 });
+  assert.deepEqual(report.months.at(-1), { month: '2026-12', wasted: 2, used: 1, cents: 0, unpriced: 2 });
   assert.deepEqual(report.top, [
     { name: 'Banana', times: 2 },
     { name: 'Leite', times: 1 },

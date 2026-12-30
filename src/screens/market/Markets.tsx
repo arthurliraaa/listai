@@ -1,7 +1,14 @@
 import { useState, type FormEvent } from 'react';
 import { remove } from '../../domain/items';
-import { MARKET_KIND_NAMES, MARKET_NAME_MAX, findMarket, updateMarket } from '../../domain/market';
+import {
+  MARKET_KIND_NAMES,
+  MARKET_NAME_MAX,
+  findMarket,
+  setSectorOrder,
+  updateMarket,
+} from '../../domain/market';
 import { livePrices } from '../../domain/prices';
+import { SECTOR_IDS, SECTOR_NAMES, type SectorId } from '../../domain/sectors';
 import type { Market } from '../../domain/types';
 import { BackLink, Heading, Screen } from '../../ui/layout';
 import { useMarkets } from '../../ui/market';
@@ -11,12 +18,58 @@ import { styles } from '../../ui/styles';
 import { plural } from '../../ui/syncText';
 import { useActions } from '../../ui/useActions';
 
+/** Tocar nos setores na ordem em que se passa por eles; os não tocados ficam depois, na ordem comum. */
+function SectorOrder({ market }: { market: Market }) {
+  const { record } = useActions();
+  const chosen = market.sectorOrder ?? [];
+  const toggle = (id: SectorId) =>
+    record({
+      markets: [
+        setSectorOrder(market, chosen.includes(id) ? chosen.filter((s) => s !== id) : [...chosen, id]),
+      ],
+    });
+  return (
+    <div className="flex flex-col gap-2.5">
+      <p className="text-sm">
+        Toque nos setores na ordem em que você passa por eles. A lista segue essa ordem.
+      </p>
+      <div role="group" aria-label={`Ordem dos setores em ${market.name}`} className="flex flex-wrap gap-2">
+        {SECTOR_IDS.map((id) => {
+          const place = chosen.indexOf(id) + 1;
+          return (
+            <button
+              key={id}
+              type="button"
+              aria-pressed={place > 0}
+              onClick={() => toggle(id)}
+              className={`press min-h-11 rounded-full border px-4 text-sm font-bold ${place ? 'bg-fill text-on-fill border-fill' : 'border-edge'}`}
+            >
+              {place > 0 && `${place}. `}
+              {SECTOR_NAMES[id]}
+            </button>
+          );
+        })}
+      </div>
+      {chosen.length > 0 && (
+        <button
+          type="button"
+          className={styles.text}
+          onClick={() => record({ markets: [setSectorOrder(market, null)] })}
+        >
+          Limpar e usar a ordem comum
+        </button>
+      )}
+    </div>
+  );
+}
+
 function Row({ market, count }: { market: Market; count: number }) {
   const session = useSession();
   const { apply } = useActions();
   const [name, setName] = useState<string | null>(null); // null: não está editando
   const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState('');
+  const [ordering, setOrdering] = useState(false);
 
   function rename(event: FormEvent) {
     event.preventDefault();
@@ -42,6 +95,16 @@ function Row({ market, count }: { market: Market; count: number }) {
             <button type="button" className={styles.text} onClick={() => setName(market.name)}>
               Renomear
             </button>
+            {market.kind === 'loja' && (
+              <button
+                type="button"
+                aria-expanded={ordering}
+                className={styles.text}
+                onClick={() => setOrdering(!ordering)}
+              >
+                Setores
+              </button>
+            )}
             <button
               type="button"
               className={styles.textDanger}
@@ -53,6 +116,7 @@ function Row({ market, count }: { market: Market; count: number }) {
               {confirming ? 'Toque de novo para excluir' : 'Excluir'}
             </button>
           </div>
+          {ordering && <SectorOrder market={market} />}
         </>
       ) : (
         <form noValidate className="flex flex-col gap-2" onSubmit={rename}>

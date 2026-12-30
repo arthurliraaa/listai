@@ -36,6 +36,18 @@ export const SECTOR_NAMES: Record<SectorId, string> = {
   utilidades: 'Utilidades',
 };
 
+/** O que veio salvo ou do servidor: só setores conhecidos, sem repetir. */
+export function cleanSectorOrder(order: unknown): SectorId[] | null {
+  if (!Array.isArray(order)) return null;
+  const known = [...new Set(order)].filter((id): id is SectorId => SECTOR_IDS.includes(id as SectorId));
+  return known.length ? known : null;
+}
+
+/** Todos os setores na ordem de um mercado; os que ela não cita vão para o fim. */
+export function sectorOrder(order: readonly string[] | null | undefined): SectorId[] {
+  return [...new Set([...(cleanSectorOrder(order) ?? []), ...SECTOR_IDS])];
+}
+
 export const LOCATION_IDS = ['armario', 'geladeira', 'freezer', 'fruteira', 'area', 'banheiro'] as const;
 export type LocationId = (typeof LOCATION_IDS)[number];
 

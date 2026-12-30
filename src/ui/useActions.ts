@@ -8,7 +8,9 @@ import { createEvent, undoEvent } from '../domain/events';
 import { createItem, remove, restore, setStatus, type ItemInput } from '../domain/items';
 import { STATUS_NAMES, type Status } from '../domain/sectors';
 import { finishShopping } from '../domain/shopping';
+import { signItems } from '../domain/credit';
 import { COLLECTIONS, type Item, type Stamped, type StockEvent } from '../domain/types';
+import { wasteCents } from '../domain/wasteCost';
 import { SessionContext } from './session';
 import { plural } from './syncText';
 import { useToast } from './toastContext';
@@ -29,6 +31,15 @@ export function useActions() {
       }
     }
 
+    /** Salva anotando quem pôs na lista e quem pegou. "Desfazer" salva direto, para voltar os nomes antigos. */
+    const save = (changes: Changes) =>
+      session.store.save({
+        ...changes,
+        ...(changes.items && {
+          items: signItems(changes.items, (id) => session.store.get('items', id), session.signature),
+        }),
+      });
+
     /** Salva registros de qualquer tipo e mostra um aviso com "Desfazer". */
     function apply(changes: Changes, message: string): boolean {
       const before = COLLECTIONS.filter((c) => changes[c]?.length).map((c) => ({
@@ -38,7 +49,7 @@ export function useActions() {
           old: session.store.get(c, r.id) as Stamped | null,
         })),
       }));
-      if (!attempt(() => session.store.save(changes))) return false;
+      if (!attempt(() => save(changes))) return false;
       toast(message, {
         label: 'Desfazer',
         run: () =>
@@ -62,8 +73,18 @@ export function useActions() {
     function change(updated: Item[], message: string, event?: StockEvent['kind']): boolean {
       const previous = updated.map((i) => session.store.get('items', i.id));
       const first = previous[0];
-      const record = event && first ? createEvent(first, event, { id: newId(), today: isoDate() }) : null;
-      const ok = attempt(() => session.store.save({ items: updated, events: record ? [record] : [] }));
+      const cents =
+        event === 'wasted' && first
+          ? wasteCents(
+              first,
+              session.store.all('prices'),
+              session.store.all('products'),
+              session.store.all('items'),
+            )
+          : null;
+      const record =
+        event && first ? createEvent(first, event, { id: newId(), today: isoDate(), cents }) : null;
+      const ok = attempt(() => save({ items: updated, events: record ? [record] : [] }));
       if (!ok) return false;
       if (event) session.track(event === 'used' ? 'usou' : 'estragou');
       toast(message, {
@@ -93,7 +114,7 @@ export function useActions() {
       },
 
       /** Salva sem aviso, quando o resultado já aparece na tela. */
-      record: (changes: Changes) => attempt(() => session.store.save(changes)),
+      record: (changes: Changes) => attempt(() => save(changes)),
 
       /** Cria com setor e lugar sugeridos pelo nome. */
       quickAdd(name: string, extra: Partial<ItemInput> = {}): Item | null {
@@ -104,13 +125,13 @@ export function useActions() {
             { name, ...(hint && { sector: hint.sector, location: hint.location }), ...extra },
             { id: newId() },
           );
-          session.store.save({ items: [made] });
-          item = made;
+          save({ items: [made] });
+          item = session.store.get('items', made.id);
         });
         return item;
       },
 
-      save: (items: Item[]) => attempt(() => session.store.save({ items })),
+      save: (items: Item[]) => attempt(() => save({ items })),
 
       /** Leva para casa o que está no carrinho ou marcado na lista. */
       finish(keep?: Set<string>, expires?: ReadonlyMap<string, string>): boolean {

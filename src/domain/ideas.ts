@@ -1,0 +1,148 @@
+// Pratos simples que o app sugere mesmo sem receita salva. Viram uma receita da casa se a pessoa guardar.
+import { parseIngredient } from './recipes';
+import type { Recipe } from './types';
+
+const idea = (id: string, name: string, servings: string, ingredients: string[], steps: string): Recipe => ({
+  id: `ideia-${id}`,
+  name,
+  servings,
+  ingredients: ingredients.map(parseIngredient),
+  steps,
+  changedAt: '2026-12-29T00:00:00.000Z',
+  deletedAt: null,
+});
+
+export const IDEAS: readonly Recipe[] = [
+  idea(
+    'omelete',
+    'Omelete de queijo',
+    '1 pessoa',
+    ['2 ovos', '50 g de queijo', 'sal'],
+    'Bata os ovos com sal. Despeje na frigideira quente com um fio de óleo, ponha o queijo e dobre quando firmar.',
+  ),
+  idea(
+    'ovos-tomate',
+    'Ovos mexidos com tomate',
+    '2 pessoas',
+    ['4 ovos', '1 tomate', 'sal'],
+    'Refogue o tomate picado, junte os ovos batidos com sal e mexa em fogo baixo até firmar.',
+  ),
+  idea(
+    'arroz-ovo',
+    'Arroz com ovo frito',
+    '2 pessoas',
+    ['200 g de arroz', '2 ovos', 'sal'],
+    'Cozinhe o arroz com sal em 2 partes de água para 1 de arroz. Frite os ovos e sirva por cima.',
+  ),
+  idea(
+    'arroz-feijao',
+    'Arroz com feijão',
+    '4 pessoas',
+    ['300 g de arroz', '300 g de feijão', '1 cebola', 'sal'],
+    'Deixe o feijão de molho e cozinhe na pressão até ficar macio. Refogue a cebola, junte ao feijão e tempere. Cozinhe o arroz à parte.',
+  ),
+  idea(
+    'macarrao-tomate',
+    'Macarrão ao molho de tomate',
+    '4 pessoas',
+    ['500 g de macarrão', '300 g de molho de tomate', '1 cebola', 'sal'],
+    'Cozinhe o macarrão em água com sal. Refogue a cebola, junte o molho, deixe ferver e misture.',
+  ),
+  idea(
+    'macarrao-carne',
+    'Macarrão à bolonhesa',
+    '4 pessoas',
+    ['500 g de macarrão', '500 g de carne moída', '300 g de molho de tomate', '1 cebola', 'sal'],
+    'Refogue a cebola e a carne até dourar e secar. Junte o molho, cozinhe por 10 minutos e sirva sobre o macarrão cozido.',
+  ),
+  idea(
+    'macarrao-atum',
+    'Macarrão com atum',
+    '4 pessoas',
+    ['500 g de macarrão', '1 lata de atum', '300 g de molho de tomate', 'sal'],
+    'Cozinhe o macarrão. Aqueça o molho com o atum escorrido e misture.',
+  ),
+  idea(
+    'frango-batata',
+    'Frango assado com batata',
+    '4 pessoas',
+    ['1 kg de frango', '500 g de batata', '1 cebola', 'sal'],
+    'Tempere o frango, distribua com a batata e a cebola em pedaços e asse a 200 °C por cerca de 1 hora, até o frango ficar bem cozido por dentro.',
+  ),
+  idea(
+    'escondidinho',
+    'Escondidinho de carne moída',
+    '4 pessoas',
+    ['1 kg de batata', '500 g de carne moída', '1 cebola', '100 g de queijo', 'sal'],
+    'Cozinhe e amasse a batata com sal. Refogue a carne com a cebola. Monte em camadas, cubra com o queijo e leve ao forno para gratinar.',
+  ),
+  idea(
+    'sopa',
+    'Sopa de legumes',
+    '4 pessoas',
+    ['300 g de batata', '2 cenouras', '1 cebola', '1 tomate', 'sal'],
+    'Pique tudo, refogue a cebola, junte os legumes, cubra com água e cozinhe até ficarem macios.',
+  ),
+  idea(
+    'cuscuz-ovo',
+    'Cuscuz com ovo',
+    '2 pessoas',
+    ['250 g de flocão de milho', '2 ovos', 'sal'],
+    'Umedeça o flocão com água e sal e espere 10 minutos. Cozinhe na cuscuzeira por cerca de 10 minutos e sirva com os ovos.',
+  ),
+  idea(
+    'tapioca',
+    'Tapioca com queijo',
+    '1 pessoa',
+    ['100 g de goma de tapioca', '50 g de queijo'],
+    'Espalhe a goma na frigideira quente. Quando firmar, vire, ponha o queijo e dobre.',
+  ),
+  idea(
+    'misto',
+    'Misto quente',
+    '1 pessoa',
+    ['2 fatias de pão', '1 fatia de queijo', '1 fatia de presunto'],
+    'Monte o sanduíche e doure dos dois lados na frigideira ou na sanduicheira.',
+  ),
+  idea(
+    'panqueca-banana',
+    'Panqueca de banana',
+    '1 pessoa',
+    ['1 banana', '1 ovo', '30 g de aveia'],
+    'Amasse a banana, misture o ovo e a aveia e doure dos dois lados em fogo baixo.',
+  ),
+  idea(
+    'vitamina-banana',
+    'Vitamina de banana',
+    '2 pessoas',
+    ['2 bananas', '400 ml de leite'],
+    'Bata tudo no liquidificador.',
+  ),
+  idea(
+    'salada-frutas',
+    'Salada de frutas',
+    '4 pessoas',
+    ['2 bananas', '2 maçãs', '2 laranjas'],
+    'Pique as frutas e misture com o suco de uma das laranjas.',
+  ),
+  idea(
+    'pao-queijo-frigideira',
+    'Pão de queijo de frigideira',
+    '1 pessoa',
+    ['1 ovo', '50 g de goma de tapioca', '50 g de queijo'],
+    'Misture tudo e doure dos dois lados na frigideira em fogo baixo.',
+  ),
+  idea(
+    'bolo-simples',
+    'Bolo simples',
+    '10 fatias',
+    [
+      '3 ovos',
+      '300 g de farinha de trigo',
+      '200 g de açúcar',
+      '200 ml de leite',
+      '1 colher de sopa de fermento',
+    ],
+    'Bata os ovos com o açúcar e meia xícara de óleo, junte o leite e a farinha e, por último, o fermento. Asse a 180 °C por cerca de 35 minutos.',
+  ),
+];

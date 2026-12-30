@@ -17,6 +17,8 @@ export const EVENTS = [
   { id: 'gastos', name: 'Gastos', kind: 'screen' },
   { id: 'desperdicio', name: 'Desperdício', kind: 'screen' },
   { id: 'receitas', name: 'Receitas', kind: 'screen' },
+  { id: 'comer', name: 'O que tem pra comer?', kind: 'screen' },
+  { id: 'cardapio', name: 'Cardápio da semana', kind: 'screen' },
   { id: 'casa', name: 'Casa e ajustes', kind: 'screen' },
   { id: 'adicionou', name: 'Adicionou item', kind: 'action' },
   { id: 'colou_lista', name: 'Adicionou vários de uma vez', kind: 'action' },
@@ -49,6 +51,8 @@ const SCREENS: [RegExp, EventId][] = [
   [/^\/gastos$/, 'gastos'],
   [/^\/desperdicio$/, 'desperdicio'],
   [/^\/receitas(\/|$)/, 'receitas'],
+  [/^\/comer$/, 'comer'],
+  [/^\/cardapio$/, 'cardapio'],
   [/^\/casa(\/|$)/, 'casa'],
 ];
 

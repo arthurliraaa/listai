@@ -155,6 +155,11 @@ export function createSession({ storage, remote, newId }: Options) {
     get syncStatus() {
       return syncStatus;
     },
+    /** Nome de quem usa este aparelho, quando a casa tem mais gente. */
+    get signature() {
+      if (!household || household.members.length < 2) return null;
+      return household.members.find((m) => m.userId === user?.id)?.name ?? null;
+    },
     getVersion: () => version,
     subscribe(fn: () => void) {
       listeners.add(fn);
@@ -240,6 +245,8 @@ export function createSession({ storage, remote, newId }: Options) {
         recipes: from.all('recipes'),
         plans: from.all('plans'),
         planEntries: from.all('planEntries'),
+        meals: from.all('meals'),
+        budgets: from.all('budgets'),
       });
       const added = mergeIntoHouse(everything(local), everything(store), newId);
       store.save({ ...added });

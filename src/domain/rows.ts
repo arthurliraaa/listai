@@ -1,5 +1,6 @@
 // Converte os registros do app (camelCase) nas linhas do banco (snake_case) e de volta.
 import { cleanIngredients } from './recipes';
+import { cleanSectorOrder } from './sectors';
 import type { CollectionName, Collections } from './types';
 import { RECIPE_UNITS } from './units';
 
@@ -12,6 +13,8 @@ export const TABLES: Record<CollectionName, string> = {
   recipes: 'recipes',
   plans: 'plans',
   planEntries: 'plan_entries',
+  meals: 'meals',
+  budgets: 'budgets',
 };
 
 const STAMP = { changedAt: 'changed_at', deletedAt: 'deleted_at' } as const;
@@ -32,6 +35,10 @@ const FIELDS: { [C in CollectionName]: Record<keyof Collections[C], string> } = 
     onList: 'on_list',
     checked: 'checked',
     listNote: 'list_note',
+    minQuantity: 'min_quantity',
+    minUnit: 'min_unit',
+    addedBy: 'added_by',
+    pickedBy: 'picked_by',
     ...STAMP,
   },
   events: {
@@ -39,10 +46,11 @@ const FIELDS: { [C in CollectionName]: Record<keyof Collections[C], string> } = 
     itemId: 'item_id',
     itemName: 'item_name',
     kind: 'kind',
+    cents: 'cents',
     happenedOn: 'happened_on',
     ...STAMP,
   },
-  markets: { id: 'id', name: 'name', kind: 'kind', ...STAMP },
+  markets: { id: 'id', name: 'name', kind: 'kind', sectorOrder: 'sector_order', ...STAMP },
   products: {
     id: 'id',
     barcode: 'barcode',
@@ -98,11 +106,13 @@ const FIELDS: { [C in CollectionName]: Record<keyof Collections[C], string> } = 
     unit: 'unit',
     ...STAMP,
   },
+  meals: { id: 'id', day: 'day', recipeId: 'recipe_id', ...STAMP },
+  budgets: { id: 'id', limitCents: 'limit_cents', ...STAMP },
 };
 
 // Colunas "numeric", que podem chegar como texto.
 const DECIMALS: Partial<Record<CollectionName, string[]>> = {
-  items: ['quantity'],
+  items: ['quantity', 'minQuantity'],
   products: ['size'],
   prices: ['quantity'],
   planEntries: ['times', 'quantity'],
@@ -129,6 +139,7 @@ export function fromRow<C extends CollectionName>(collection: C, row: Row): Coll
   if (record.deletedAt) record.deletedAt = new Date(record.deletedAt as string).toISOString();
   for (const key of DECIMALS[collection] ?? []) if (record[key] !== null) record[key] = Number(record[key]);
   if (collection === 'recipes') record.ingredients = cleanIngredients(record.ingredients);
+  if (collection === 'markets') record.sectorOrder = cleanSectorOrder(record.sectorOrder);
   if (collection === 'planEntries' && record.unit !== null)
     record.unit = RECIPE_UNITS.find((u) => u === record.unit) ?? 'un';
   return record as unknown as Collections[C];

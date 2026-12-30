@@ -1,4 +1,4 @@
-import { Plus } from 'lucide-react';
+import { CalendarDays, Plus, UtensilsCrossed } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { normalize } from '../../domain/catalog';
@@ -43,6 +43,23 @@ export function Recipes() {
         </>
       }
     >
+      <div className="grid grid-cols-2 gap-2.5">
+        {(
+          [
+            ['/comer', 'O que tem pra comer?', UtensilsCrossed],
+            ['/cardapio', 'Cardápio da semana', CalendarDays],
+          ] as const
+        ).map(([to, text, Icon]) => (
+          <Link
+            key={to}
+            to={to}
+            className={`${styles.card} lift flex min-h-14 items-center gap-2.5 px-4! py-2.5! text-sm font-extrabold`}
+          >
+            <Icon aria-hidden size={20} className="text-accent shrink-0" />
+            {text}
+          </Link>
+        ))}
+      </div>
       {!recipes.length ? (
         <EmptyState
           title="Nenhuma receita ainda"

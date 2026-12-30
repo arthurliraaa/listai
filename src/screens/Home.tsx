@@ -1,27 +1,33 @@
 import {
   ArrowRight,
+  CalendarDays,
   ChevronRight,
   Package,
   RefreshCw,
   Tags,
   Trash2,
   Users,
+  UtensilsCrossed,
   Wallet,
   type LucideIcon,
 } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
+import { currentBudget } from '../domain/budget';
 import { artFor } from '../domain/catalog';
 import { greeting, isoDate, longDate, monthName } from '../domain/dates';
 import { monthSummary } from '../domain/events';
 import { alive, counts, expiryAlerts, expiryInfo, isOnList } from '../domain/items';
+import { menuDays } from '../domain/menu';
 import { formatMoney } from '../domain/money';
 import { suggestRecipe } from '../domain/recipes';
 import { monthlySpending } from '../domain/spending';
+import { withCents } from '../domain/wasteCost';
 import { StarterPicker } from '../ui/StarterPicker';
 import { Art, Blob } from '../ui/Art';
+import { useDishes } from '../ui/eat';
 import { useForecast } from '../ui/ForecastCard';
-import { recipePath, usePantry } from '../ui/recipes';
+import { usePantry } from '../ui/recipes';
 import { Screen } from '../ui/layout';
 import { EmptyState, LEVEL_TONE, Tag, itemPath } from '../ui/parts';
 import { useSession } from '../ui/session';
@@ -68,7 +74,13 @@ export function Home() {
   const items = session.store.all('items');
   const total = counts(items);
   const alerts = expiryAlerts(items, today);
-  const waste = monthSummary(session.store.all('events'), today).wasted;
+  const { wasted: waste, cents: wasteValue } = monthSummary(
+    withCents(session.store.all('events'), session.store.all('prices'), session.store.all('products'), items),
+    today,
+  );
+  const limit = currentBudget(session.store.all('budgets'));
+  const dishes = useDishes();
+  const meals = menuDays(session.store.all('meals'), session.store.all('recipes'), today)[0]!.meals;
   const notice = session.household ? SYNC_TEXT[session.syncStatus] : undefined;
   const { total: amount } = useForecast();
   const spent = monthlySpending(session.store.all('prices'), today, 1)[0]!.cents;
@@ -174,17 +186,23 @@ export function Home() {
               </div>
             )}
 
-            {recipe && (
-              <Link
-                to={recipePath(recipe.recipe)}
-                className="lift bg-sage text-sage-ink flex min-h-14 items-center justify-between gap-2.5 rounded-[28px] px-5 py-2 text-sm font-bold"
-              >
-                <span className="min-w-0 wrap-anywhere">
-                  {recipe.recipe.name} aproveita: {recipe.item.name.toLocaleLowerCase('pt-BR')}
+            <Link
+              to="/comer"
+              className="lift bg-sage text-sage-ink flex min-h-14 items-center gap-3 rounded-[28px] px-5 py-2.5 text-sm"
+            >
+              <UtensilsCrossed aria-hidden size={22} className="shrink-0" />
+              <span className="flex min-w-0 flex-1 flex-col wrap-anywhere">
+                <strong className="text-base">O que tem pra comer?</strong>
+                <span>
+                  {recipe
+                    ? `${recipe.recipe.name} aproveita: ${recipe.item.name.toLocaleLowerCase('pt-BR')}`
+                    : dishes.now.length
+                      ? `${plural(dishes.now.length, 'prato', 'pratos')} com o que há em casa`
+                      : 'Ideias com o que há em casa'}
                 </span>
-                <ArrowRight aria-hidden size={20} className="shrink-0" />
-              </Link>
-            )}
+              </span>
+              <ArrowRight aria-hidden size={20} className="shrink-0" />
+            </Link>
 
             <Link
               to="/lista"
@@ -249,6 +267,11 @@ export function Home() {
           </div>
           <div className="flex min-w-0 flex-col gap-3.5">
             <div className={`${styles.card} py-1!`}>
+              <Row to="/cardapio" title="Cardápio de hoje" Icon={CalendarDays}>
+                <span className="text-muted">
+                  {meals.length ? meals.map((m) => m.recipe.name).join(', ') : 'planejar a semana'}
+                </span>
+              </Row>
               <Row to="/despensa?status=repor" title="Repor em casa" Icon={RefreshCw}>
                 <span className="text-muted">
                   {total.acabando} acabando · {total.falta} faltando
@@ -258,14 +281,21 @@ export function Home() {
                 <span className="text-muted">{plural(total.total, 'item', 'itens')}</span>
               </Row>
               <Row to="/gastos" title={`Gastos em ${monthName(today)}`} Icon={Wallet}>
-                <span className="text-muted">{formatMoney(spent)}</span>
+                <span className={limit && spent > limit ? 'text-berry-ink font-bold' : 'text-muted'}>
+                  {formatMoney(spent)}
+                  {limit ? ` de ${formatMoney(limit)}` : ''}
+                </span>
               </Row>
               <Row to="/precos" title="Preços e mercados" Icon={Tags}>
                 <span className="text-muted">ver histórico</span>
               </Row>
               <Row to="/desperdicio" title={`Desperdício em ${monthName(today)}`} Icon={Trash2}>
                 <span className={waste ? 'text-berry-ink font-bold' : 'text-muted'}>
-                  {waste ? plural(waste, 'registro', 'registros') : 'nenhum'}
+                  {wasteValue
+                    ? `≈ ${formatMoney(wasteValue)}`
+                    : waste
+                      ? plural(waste, 'registro', 'registros')
+                      : 'nenhum'}
                 </span>
               </Row>
             </div>

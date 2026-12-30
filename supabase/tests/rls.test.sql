@@ -157,7 +157,30 @@ select t.fails($q$ update plan_entries set unit = null, changed_at = now() where
 select t.fails($q$ delete from plans $q$, 'não existe exclusão direta de feira');
 select t.fails($q$ delete from plan_entries $q$, 'não existe exclusão direta de receita ou avulso da feira');
 
+do $$ begin raise notice '## Cardápio, limite do mês e campos novos'; end $$;
+insert into meals (id, household_id, day, recipe_id, changed_at)
+  values ('80000000-0000-0000-0000-000000000001', t.get('casa')::uuid, current_date, gen_random_uuid(), now() - interval '1 hour');
+insert into budgets (id, household_id, limit_cents, changed_at)
+  values ('90000000-0000-0000-0000-000000000001', t.get('casa')::uuid, 80000, now() - interval '1 hour');
+select t.ok((select updated_by = auth.uid() from meals) and (select updated_by = auth.uid() from budgets), 'cardápio e limite são gravados');
+select t.ok(t.affected($q$ update budgets set limit_cents = 1, changed_at = now() - interval '2 hours' $q$) = 0, 'limite antigo que chega atrasado é ignorado');
+select t.fails($q$ update budgets set limit_cents = 0, changed_at = now() $q$, 'limite do mês zero é recusado');
+select t.fails($q$ delete from meals $q$, 'não existe exclusão direta do cardápio');
+select t.fails($q$ delete from budgets $q$, 'não existe exclusão direta do limite');
+update items set min_quantity = 2, min_unit = 'un', added_by = 'Ana', changed_at = now() where id = '10000000-0000-0000-0000-000000000001';
+select t.ok((select min_quantity = 2 and added_by = 'Ana' from items where id = '10000000-0000-0000-0000-000000000001'), 'mínimo e quem pediu são gravados');
+select t.fails($q$ update items set min_unit = null, changed_at = now() where id = '10000000-0000-0000-0000-000000000001' $q$, 'mínimo sem medida é recusado');
+update markets set sector_order = array['limpeza', 'mercearia'], changed_at = now() where id = '20000000-0000-0000-0000-000000000001';
+select t.ok((select sector_order[1] = 'limpeza' from markets where id = '20000000-0000-0000-0000-000000000001'), 'ordem dos setores é gravada');
+select t.fails($q$ update stock_events set cents = -1, changed_at = now() $q$, 'valor negativo de desperdício é recusado');
+
 select t.as('caio');
+select t.ok((select count(*) = 0 from meals) and (select count(*) = 0 from budgets), 'quem é de fora não vê cardápio nem limite');
+select t.fails($q$ insert into meals (id, household_id, day, recipe_id, changed_at)
+  values (gen_random_uuid(), t.get('casa')::uuid, current_date, gen_random_uuid(), now()) $q$, 'quem é de fora não mexe no cardápio');
+select t.fails($q$ insert into budgets (id, household_id, limit_cents, changed_at)
+  values (gen_random_uuid(), t.get('casa')::uuid, 100, now()) $q$, 'quem é de fora não cria limite');
+select t.ok(t.affected($q$ update budgets set limit_cents = 5, changed_at = now() $q$) = 0, 'quem é de fora não altera o limite');
 select t.ok((select count(*) = 0 from plans) and (select count(*) = 0 from plan_entries), 'quem é de fora não vê feiras');
 select t.fails($q$ insert into plans (id, household_id, name, changed_at)
   values (gen_random_uuid(), t.get('casa')::uuid, 'Intrusa', now()) $q$, 'quem é de fora não cria feira');

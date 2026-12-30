@@ -20,13 +20,14 @@ import {
   reference,
   unitPrice,
 } from '../domain/prices';
+import { priceVerdict, type Verdict } from '../domain/verdict';
 import { addToCart, notePrice, type Entry } from '../domain/shopping';
 import { SIZE_UNITS, type Market, type PriceUnit, type Product } from '../domain/types';
 import { useMarkets } from './market';
 import { Field, Segmented } from './parts';
 import { Change, priceLabel, unitLabel, when } from './priceParts';
 import { useSession } from './session';
-import { styles } from './styles';
+import { styles, tones } from './styles';
 import { TagPhoto } from './TagPhoto';
 import { useActions } from './useActions';
 
@@ -48,6 +49,12 @@ const PER_OPTIONS = [
 const box = 'bg-surface shadow-soft flex min-w-0 flex-col rounded-[22px] px-4.5 py-2';
 const bigInput = 'font-display w-full min-w-0 bg-transparent text-3xl';
 const summary = 'text-accent min-h-11 cursor-pointer content-center px-1.5 text-sm font-extrabold';
+
+const VERDICT_TEXT: Record<Verdict['kind'], (v: Verdict) => string> = {
+  lowest: () => 'Menor preço dos últimos 6 meses',
+  above: (v) => `${'percent' in v ? v.percent : 0}% acima do normal`,
+  below: (v) => `${'percent' in v ? v.percent : 0}% abaixo do normal`,
+};
 
 export function PriceForm({
   subject,
@@ -120,6 +127,7 @@ export function PriceForm({
   const draft = known ?? (sizeNumber > 0 ? ({ size: sizeNumber, sizeUnit } as Product) : product);
   const unit = cents ? unitPrice({ cents, per }, draft) : null;
   const change = unit && previous ? compare(unit, unitPrice(previous, productOf(previous, map))) : null;
+  const verdict = unit && priceVerdict(own, products, unit, product?.id ?? null, isoDate());
   const cheaper =
     unit &&
     ranking(own, products).find(
@@ -309,6 +317,14 @@ export function PriceForm({
             Total {formatMoney(lineTotal({ cents, quantity: amount }))}
           </strong>
         </div>
+      )}
+      {verdict && (
+        <p
+          data-testid="verdict"
+          className={`rounded-full px-4 py-2 text-center text-sm font-extrabold ${tones[verdict.kind === 'above' ? 'berry' : 'sage']}`}
+        >
+          {VERDICT_TEXT[verdict.kind](verdict)}
+        </p>
       )}
       {after !== null && (
         <p className="text-center text-sm font-bold">

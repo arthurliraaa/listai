@@ -23,6 +23,12 @@ export interface Item extends Stamped {
   checked: boolean;
   /** Por que entrou na lista e quanto comprar (por exemplo "Pão caseiro: 1 × 1 kg"). */
   listNote: string | null;
+  /** "Sempre ter": abaixo disso o item entra sozinho na lista. */
+  minQuantity: number | null;
+  minUnit: Unit | null;
+  /** Nome de quem pôs na lista e de quem pegou. Vazios fora da lista. */
+  addedBy: string | null;
+  pickedBy: string | null;
 }
 
 export interface Ingredient {
@@ -44,6 +50,8 @@ export interface StockEvent extends Stamped {
   itemId: string;
   itemName: string;
   kind: 'used' | 'wasted';
+  /** Valor estimado do que estragou, em centavos. null = sem preço conhecido. */
+  cents: number | null;
   happenedOn: string;
 }
 
@@ -53,6 +61,8 @@ export type MarketKind = (typeof MARKET_KINDS)[number];
 export interface Market extends Stamped {
   name: string;
   kind: MarketKind;
+  /** Setores na ordem deste mercado. null = ordem comum. */
+  sectorOrder: SectorId[] | null;
 }
 
 export const SIZE_UNITS = ['g', 'kg', 'ml', 'L'] as const;
@@ -124,6 +134,17 @@ export interface PlanEntry extends Stamped {
   unit: RecipeUnit | null;
 }
 
+/** Uma receita num dia do cardápio. */
+export interface Meal extends Stamped {
+  day: string;
+  recipeId: string;
+}
+
+/** Limite de gasto do mês. A casa usa um só registro. */
+export interface Budget extends Stamped {
+  limitCents: number | null;
+}
+
 export interface Collections {
   items: Item;
   events: StockEvent;
@@ -133,6 +154,8 @@ export interface Collections {
   recipes: Recipe;
   plans: Plan;
   planEntries: PlanEntry;
+  meals: Meal;
+  budgets: Budget;
 }
 export type CollectionName = keyof Collections;
 export const COLLECTIONS: readonly CollectionName[] = [
@@ -144,4 +167,6 @@ export const COLLECTIONS: readonly CollectionName[] = [
   'recipes',
   'plans',
   'planEntries',
+  'meals',
+  'budgets',
 ];

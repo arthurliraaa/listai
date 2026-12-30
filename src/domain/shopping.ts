@@ -1,6 +1,7 @@
 // A feira: anotar preço, colocar e tirar do carrinho e finalizar. Devolve só os registros que mudaram.
 import { guess } from './catalog';
 import { alive, createItem, findByName, finishPurchase, isOnList, parseQuantity, updateItem } from './items';
+import { applyMinimum } from './minimum';
 import { createPrice, createProduct, findProduct, updatePrice, type ProductInput } from './market';
 import { cartOf, livePrices } from './prices';
 import type { SectorId } from './sectors';
@@ -211,7 +212,10 @@ export function finishShopping(
       ? Math.round(lines.reduce((total, p) => total + p.quantity, 0) * 1000) / 1000
       : null;
     const bought = { quantity, unit: lines[0]!.per };
-    return updateItem(item, { ...(old ? together(old, quantity, bought.unit) : bought), expiresOn }, now);
+    // Comprou menos que o mínimo: continua na lista.
+    return applyMinimum(
+      updateItem(item, { ...(old ? together(old, quantity, bought.unit) : bought), expiresOn }, now),
+    );
   });
   return {
     items: stored,

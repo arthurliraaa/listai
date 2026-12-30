@@ -68,7 +68,7 @@ export const updatePlan = (plan: Plan, input: PlanInput, now = Date.now()): Plan
   changedAt: stamp(plan.changedAt, now),
 });
 
-const entry = (
+export const planEntry = (
   plan: Plan,
   fields: Pick<PlanEntry, 'kind'> & Partial<PlanEntry>,
   { id, now = Date.now() }: { id: string; now?: number },
@@ -96,7 +96,7 @@ export function planRecipe(
   if (!TIMES.includes(times)) throw new Error('Escolha quantas vezes: meia, 1, dobro ou triplo.');
   const current = entries.find((e) => !e.deletedAt && e.planId === plan.id && e.recipeId === recipe.id);
   if (current) return { ...current, times, changedAt: stamp(current.changedAt, ids.now) };
-  return entry(plan, { kind: 'recipe', recipeId: recipe.id, times }, ids);
+  return planEntry(plan, { kind: 'recipe', recipeId: recipe.id, times }, ids);
 }
 
 /** Põe a receita na feira; se duas pessoas a adicionaram, escolher a quantidade junta as duas. */
@@ -120,7 +120,7 @@ export function planItem(plan: Plan, text: string, ids: { id: string; now?: numb
   if (!name.trim()) throw new Error('Escreva o que quer comprar.');
   if (name.length > NAME_MAX) throw new Error(`Use no máximo ${NAME_MAX} letras no item.`);
   if (quantity !== null && quantity > QUANTITY_MAX) throw new Error('Quantidade alta demais.');
-  return entry(plan, { kind: 'item', name, quantity, unit }, ids);
+  return planEntry(plan, { kind: 'item', name, quantity, unit }, ids);
 }
 
 /** A anotação da lista é reconhecida pelo nome: duas feiras abertas não podem ter o mesmo. */

@@ -138,6 +138,8 @@ test('o que está para vencer sugere uma receita, nos dois temas e em tela estre
   await expect(page.getByTestId('recipe-suggestion')).toContainText('Tomate: vence em 2 dias');
   await page.goto('/');
   await page.getByRole('link', { name: /Molho caseiro.*aproveita: tomate/ }).click();
+  await expect(page).toHaveURL(/\/comer$/);
+  await page.getByRole('link', { name: /Molho caseiro/ }).click();
   await expect(page).toHaveURL(new RegExp(path));
 
   await page.setViewportSize({ width: 320, height: 640 });

@@ -7,13 +7,19 @@ import type { Item, StockEvent } from './types';
 export function createEvent(
   item: Item,
   kind: StockEvent['kind'],
-  { id, today, now = Date.now() }: { id: string; today: string; now?: number },
+  {
+    id,
+    today,
+    now = Date.now(),
+    cents = null,
+  }: { id: string; today: string; now?: number; cents?: number | null },
 ): StockEvent {
   return {
     id,
     itemId: item.id,
     itemName: item.name,
     kind,
+    cents,
     happenedOn: today,
     changedAt: stamp(null, now),
     deletedAt: null,
@@ -29,9 +35,13 @@ export const undoEvent = (event: StockEvent, now = Date.now()): StockEvent => ({
 export function monthSummary(events: StockEvent[], today: string) {
   const month = today.slice(0, 7);
   const list = events.filter((e) => !e.deletedAt && e.happenedOn.startsWith(month));
+  const wasted = list.filter((e) => e.kind === 'wasted');
   return {
-    used: list.filter((e) => e.kind === 'used').length,
-    wasted: list.filter((e) => e.kind === 'wasted').length,
+    used: list.length - wasted.length,
+    wasted: wasted.length,
+    /** Valor estimado do que estragou; `unpriced` são os registros sem preço, que ficam de fora. */
+    cents: wasted.reduce((total, e) => total + (e.cents ?? 0), 0),
+    unpriced: wasted.filter((e) => e.cents === null).length,
   };
 }
 

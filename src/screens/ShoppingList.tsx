@@ -20,6 +20,7 @@ import { ForecastCard, useForecast } from '../ui/ForecastCard';
 import { Heading, Screen } from '../ui/layout';
 import { ListTabs } from '../ui/ListTabs';
 import { useMarkets } from '../ui/market';
+import { MarketCompare } from '../ui/MarketCompare';
 import { MarketSelect, NewMarketForm } from '../ui/MarketPicker';
 import { Chip, EmptyState, STATUS_TONE, Tag, itemPath } from '../ui/parts';
 import { useSession } from '../ui/session';
@@ -80,7 +81,7 @@ export function ShoppingList() {
 
   function share() {
     session.track('compartilhou');
-    const text = listText(session.store.all('items'));
+    const text = listText(session.store.all('items'), current?.sectorOrder);
     // Onde não há o menu de compartilhar do celular, abre o WhatsApp direto.
     if (navigator.share) void navigator.share({ text }).catch(() => {});
     else window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noopener');
@@ -143,11 +144,18 @@ export function ShoppingList() {
             formatQuantity(item.quantity, item.unit),
             item.brand,
             item.status === 'tem' && 'adicionado à lista',
+            item.minQuantity !== null && `ter sempre ${formatQuantity(item.minQuantity, item.minUnit)}`,
             market && nameOf(market),
           ]
     )
       .filter(Boolean)
       .join(' · ');
+    // Só interessa quando há mais alguém na casa.
+    const credit = !session.signature
+      ? null
+      : item.checked
+        ? item.pickedBy && `${item.pickedBy} pegou`
+        : item.addedBy && `Pedido por ${item.addedBy}`;
     return (
       <li
         key={item.id}
@@ -170,6 +178,11 @@ export function ShoppingList() {
           <span className="flex min-w-0 flex-col wrap-anywhere">
             <strong className={item.checked ? 'text-muted line-through' : ''}>{item.name}</strong>
             {detail && <span className="text-muted text-sm">{detail}</span>}
+            {credit && (
+              <span className="text-sage-ink text-sm font-bold" data-testid="credit">
+                {credit}
+              </span>
+            )}
             {!item.listNote && item.status !== 'tem' && (
               <span className="self-start">
                 <Tag tone={STATUS_TONE[item.status]}>{STATUS_NAMES[item.status]}</Tag>
@@ -236,6 +249,7 @@ export function ShoppingList() {
               </Link>
             </ForecastCard>
           )}
+          {!shopping && <MarketCompare />}
           <form className="flex gap-2.5" onSubmit={add}>
             <input
               className={styles.input}
@@ -295,7 +309,7 @@ export function ShoppingList() {
         </div>
         <div className="flex min-w-0 flex-col gap-3.5">
           {list.length ? (
-            groupBySector(pending).map((group) => (
+            groupBySector(pending, current?.sectorOrder).map((group) => (
               <section key={group.sector}>
                 <h2 className="text-muted text-base! font-semibold">{SECTOR_NAMES[group.sector]}</h2>
                 <ul>{group.items.map(row)}</ul>
@@ -325,7 +339,9 @@ export function ShoppingList() {
                   className={`motion-safe:transition-transform ${showCart ? 'rotate-180' : ''}`}
                 />
               </button>
-              {showCart && <ul>{groupBySector(moved).flatMap((group) => group.items.map(row))}</ul>}
+              {showCart && (
+                <ul>{groupBySector(moved, current?.sectorOrder).flatMap((group) => group.items.map(row))}</ul>
+              )}
             </section>
           )}
           {list.length > checked.length && (

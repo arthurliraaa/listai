@@ -1,8 +1,10 @@
 // Gasto por mês (compras finalizadas) e os preços que mais mudaram.
+import { guess } from './catalog';
 import { daysBetween, monthBefore } from './dates';
 import { percentChange } from './money';
-import { pricedTypes, pricesFor, purchases, series } from './prices';
-import type { Item, Price } from './types';
+import { byId, lineTotal, livePrices, pricedTypes, pricesFor, productOf, purchases, series } from './prices';
+import type { SectorId } from './sectors';
+import type { Item, Price, Product } from './types';
 
 /** Os últimos meses, do mais antigo para o atual. Meses sem compra entram com zero. */
 export function monthlySpending(prices: Price[], today: string, count = 6) {
@@ -12,6 +14,24 @@ export function monthlySpending(prices: Price[], today: string, count = 6) {
     const own = all.filter((p) => p.happenedOn.startsWith(month));
     return { month, cents: own.reduce((total, p) => total + p.total, 0), purchases: own };
   });
+}
+
+/** Quanto de cada setor há nas compras pedidas, do maior para o menor. */
+export function spendingBySector(prices: Price[], items: Item[], products: Product[], purchaseIds: string[]) {
+  const wanted = new Set(purchaseIds);
+  const known = byId(items);
+  const map = byId(products);
+  const totals = new Map<SectorId, number>();
+  for (const p of livePrices(prices)) {
+    if (p.kind !== 'bought' || !p.purchaseId || !wanted.has(p.purchaseId)) continue;
+    const sector =
+      (p.itemId && known.get(p.itemId)?.sector) ||
+      productOf(p, map)?.sector ||
+      guess(p.itemName)?.sector ||
+      'mercearia';
+    totals.set(sector, (totals.get(sector) ?? 0) + lineTotal(p));
+  }
+  return [...totals].map(([sector, cents]) => ({ sector, cents })).sort((a, b) => b.cents - a.cents);
 }
 
 /** Mudança mais antiga que isso já não é novidade. */

@@ -13,6 +13,7 @@ import {
   updateItem,
   type ItemInput,
 } from '../domain/items';
+import { applyMinimum } from '../domain/minimum';
 import {
   LOCATION_IDS,
   LOCATION_NAMES,
@@ -76,10 +77,14 @@ interface Values {
   status: Status;
   quantity: string;
   unit: string;
+  minQuantity: string;
   expiresOn: string;
   alertDays: number | null;
   brand: string;
 }
+
+const numberText = (n: number | null | undefined) =>
+  n?.toLocaleString('pt-BR', { useGrouping: false, maximumFractionDigits: 3 }) ?? '';
 
 function Form({ initial, status, onAnother }: { initial?: Item; status: Status; onAnother?: () => void }) {
   const session = useSession();
@@ -92,9 +97,9 @@ function Form({ initial, status, onAnother }: { initial?: Item; status: Status; 
     sector: initial?.sector ?? 'mercearia',
     location: initial?.location ?? 'armario',
     status,
-    quantity:
-      initial?.quantity?.toLocaleString('pt-BR', { useGrouping: false, maximumFractionDigits: 3 }) ?? '',
-    unit: initial?.unit ?? 'un',
+    quantity: numberText(initial?.quantity),
+    unit: initial?.unit ?? initial?.minUnit ?? 'un',
+    minQuantity: numberText(initial?.minQuantity),
     expiresOn: initial?.expiresOn ?? '',
     alertDays: initial ? initial.alertDays : DEFAULT_ALERT_DAYS,
     brand: initial?.brand ?? '',
@@ -121,7 +126,11 @@ function Form({ initial, status, onAnother }: { initial?: Item; status: Status; 
   function save(another: boolean) {
     setError('');
     try {
-      const data: ItemInput = { ...values, expiresOn: values.expiresOn || null };
+      const data: ItemInput = {
+        ...values,
+        minUnit: values.unit,
+        expiresOn: values.expiresOn || null,
+      };
       let saved: Item;
       if (initial) {
         const current = session.store.get('items', initial.id);
@@ -141,8 +150,14 @@ function Form({ initial, status, onAnother }: { initial?: Item; status: Status; 
           return;
         }
       }
+      const chosen = saved.status;
+      saved = applyMinimum(saved);
       if (!actions.save([saved])) return;
-      toast(`${saved.name} salvo.`);
+      toast(
+        saved.status === chosen
+          ? `${saved.name} salvo.`
+          : `${saved.name} salvo. Está abaixo do mínimo e entrou na lista.`,
+      );
       if (!initial) session.track('adicionou');
       if (another) onAnother?.();
       else if (initial) leave(itemPath(saved), true);
@@ -268,6 +283,27 @@ function Form({ initial, status, onAnother }: { initial?: Item; status: Status; 
             </select>
           </Field>
         </div>
+
+        <details open={!!initial?.minQuantity}>
+          <summary className="text-accent min-h-11 cursor-pointer content-center text-sm font-extrabold">
+            Repor sozinho (opcional)
+          </summary>
+          <div className="flex flex-col gap-1.5">
+            <Field label="Quanto ter sempre em casa" htmlFor="minimum">
+              <input
+                id="minimum"
+                className={styles.input}
+                inputMode="decimal"
+                placeholder="Ex.: 2"
+                value={values.minQuantity}
+                onChange={(e) => set('minQuantity', e.target.value)}
+              />
+            </Field>
+            <p className="text-muted text-sm">
+              Com menos que isso, entra na lista. Preencha também a quantidade que há agora.
+            </p>
+          </div>
+        </details>
 
         <Field label="Validade (opcional)" htmlFor="expires">
           <input

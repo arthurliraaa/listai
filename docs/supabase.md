@@ -11,6 +11,7 @@ O app publicado exige login, então estes passos são obrigatórios. Sem eles, n
    5. [`supabase/migrations/20261226000000_feiras_planejadas.sql`](../supabase/migrations/20261226000000_feiras_planejadas.sql)
    6. [`supabase/migrations/20261227000000_permissoes.sql`](../supabase/migrations/20261227000000_permissoes.sql)
    7. [`supabase/migrations/20261228000000_uso_e_conta.sql`](../supabase/migrations/20261228000000_uso_e_conta.sql)
+   8. [`supabase/migrations/20261229000000_economia_e_rotina.sql`](../supabase/migrations/20261229000000_economia_e_rotina.sql)
 
    Em um projeto que já tinha parte delas, rode só as que faltam, em ordem, **antes** de usar a versão nova do app. Sem elas, os dados novos não sincronizam (e, sem a quarta, os itens também não).
 3. Em **Authentication → URL Configuration**, informe em *Site URL* o endereço do app (para testar no computador, `http://localhost:5600`) e inclua `http://localhost:5600/casa` em *Redirect URLs*.

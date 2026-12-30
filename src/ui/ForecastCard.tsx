@@ -52,10 +52,10 @@ export function ForecastCard({ compact, children }: { compact?: boolean; childre
       aria-label="Previsão da feira"
       className="bg-fill text-on-fill flex flex-col gap-1.5 rounded-[32px] px-5.5 py-4"
     >
-      <div className="flex items-center justify-between gap-3">
-        <div className="flex min-w-0 flex-col">
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+        <div className="flex flex-col">
           <span className="text-sm font-bold">Previsão da feira</span>
-          <span className="font-display text-4xl leading-tight" data-testid="forecast-total">
+          <span className="font-display text-[2rem] leading-tight" data-testid="forecast-total">
             {formatMoney(total)}
           </span>
         </div>
