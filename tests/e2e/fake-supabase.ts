@@ -32,7 +32,8 @@ interface House {
  */
 export type SignupMode = 'session' | 'unverified' | 'confirm';
 
-export function createFakeSupabase(mode: SignupMode = 'session') {
+export function createFakeSupabase(mode: SignupMode = 'session', google = false) {
+  const resent: string[] = [];
   const users = new Map<string, { id: string; password: string }>();
   const houses = new Map<string, House>();
   const invites = new Map<string, string>();
@@ -107,6 +108,11 @@ export function createFakeSupabase(mode: SignupMode = 'session') {
     }
     if (path === '/auth/v1/logout') return [204, null];
     if (path === '/auth/v1/recover') return [200, {}];
+    if (path === '/auth/v1/settings') return [200, { external: { email: true, google } }];
+    if (path === '/auth/v1/resend') {
+      resent.push(data.email!);
+      return [200, {}];
+    }
     if (path === '/auth/v1/user') {
       const found = [...users].find(([, u]) => u.id === user);
       if (!found) return [401, { code: 401, msg: 'sem sessão' }];
@@ -212,6 +218,27 @@ export function createFakeSupabase(mode: SignupMode = 'session') {
   }
 
   return {
+    resent,
+    /** O Google confirma (ou a pessoa cancela) e o Supabase manda o navegador de volta ao app. */
+    async answerGoogle(context: BrowserContext, email: string | null) {
+      await context.route(`${HOST}/auth/v1/authorize**`, (route) => {
+        const back = new URL(route.request().url()).searchParams.get('redirect_to')!;
+        if (!email) {
+          const denied = 'error=access_denied&error_description=The+user+denied+access';
+          return route.fulfill({ status: 302, headers: { location: `${back}?${denied}#${denied}` } });
+        }
+        if (!users.has(email)) users.set(email, { id: randomUUID(), password: '' });
+        const made = session(email);
+        const hash = new URLSearchParams({
+          access_token: made.access_token,
+          refresh_token: made.refresh_token,
+          expires_in: '3600',
+          expires_at: String(made.expires_at),
+          token_type: 'bearer',
+        });
+        return route.fulfill({ status: 302, headers: { location: `${back}#${hash}` } });
+      });
+    },
     password: (email: string) => users.get(email)?.password,
     /** O endereço que o e-mail de recuperação levaria a pessoa a abrir. */
     recoveryLink(email: string) {

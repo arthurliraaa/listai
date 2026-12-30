@@ -193,6 +193,9 @@ export function createSession({ storage, remote, newId }: Options) {
       if (!needsConfirmation) await refresh();
       return { needsConfirmation };
     },
+    googleEnabled: () => server().googleEnabled(),
+    signInWithGoogle: () => server().signInWithGoogle(),
+    resendConfirmation: (email: string) => server().resendConfirmation(email),
     requestPasswordReset: (email: string) => server().requestPasswordReset(email),
     updatePassword: (password: string) => server().updatePassword(password),
     async createHousehold(name: string, displayName: string) {

@@ -8,6 +8,8 @@ import type { UsageCount } from './usage';
 export interface User {
   id: string;
   email: string;
+  /** Primeiro nome, quando a conta veio do Google. */
+  name?: string;
 }
 export interface Member {
   userId: string;
@@ -25,10 +27,13 @@ export interface Household {
 
 export class RemoteError extends Error {
   readonly offline: boolean;
-  constructor(message: string, offline: boolean) {
+  /** A conta existe, mas falta abrir o link de confirmação. */
+  readonly unconfirmed: boolean;
+  constructor(message: string, offline: boolean, unconfirmed = false) {
     super(message);
     this.name = 'RemoteError';
     this.offline = offline;
+    this.unconfirmed = unconfirmed;
   }
 }
 export const isOffline = (error: unknown) => error instanceof RemoteError && error.offline;
@@ -37,6 +42,11 @@ export interface Remote {
   user(): Promise<User | null>;
   signUp(email: string, password: string): Promise<{ needsConfirmation: boolean }>;
   signIn(email: string, password: string): Promise<void>;
+  /** O Google está ligado no painel do Supabase? */
+  googleEnabled(): Promise<boolean>;
+  /** Leva o navegador ao Google; na volta, o app já abre com a conta. */
+  signInWithGoogle(): Promise<void>;
+  resendConfirmation(email: string): Promise<void>;
   signOut(): Promise<void>;
   requestPasswordReset(email: string): Promise<void>;
   updatePassword(password: string): Promise<void>;
@@ -72,6 +82,11 @@ const MESSAGES: [RegExp, string][] = [
   [/casa_cheia/i, 'Essa casa já atingiu o limite de pessoas.'],
   [/limite_de_casas/i, 'Você atingiu o limite de casas.'],
   [/could not find the function/i, 'O servidor ainda não foi atualizado para isso. Tente mais tarde.'],
+  [/security purposes/i, 'Espere um minuto para pedir de novo. O último link enviado continua valendo.'],
+  [
+    /invalid.*email|email address .*invalid|validate email/i,
+    'Esse e-mail não foi aceito. Confira se está certo.',
+  ],
   [/rate limit|too many/i, 'Muitas tentativas. Espere alguns minutos.'],
 ];
 
@@ -82,7 +97,7 @@ function failure(error: unknown): RemoteError {
   const message = offline
     ? 'Sem conexão. Tente de novo quando a internet voltar.'
     : (known?.[1] ?? `Não deu certo: ${text}`);
-  return new RemoteError(message, offline);
+  return new RemoteError(message, offline, /email not confirmed/i.test(text));
 }
 
 export function createRemote(url: string, key: string): Remote {
@@ -107,7 +122,9 @@ export function createRemote(url: string, key: string): Remote {
     async user() {
       const { data } = await run(client.auth.getSession());
       const user = data.session?.user;
-      return user ? { id: user.id, email: user.email ?? '' } : null;
+      if (!user) return null;
+      const name = String((user.user_metadata as { full_name?: string }).full_name ?? '').split(' ')[0];
+      return { id: user.id, email: user.email ?? '', ...(name && { name }) };
     },
     async signUp(email, password) {
       const emailRedirectTo = `${location.origin}/casa`;
@@ -116,6 +133,24 @@ export function createRemote(url: string, key: string): Remote {
     },
     async signIn(email, password) {
       await run(client.auth.signInWithPassword({ email, password }));
+    },
+    async googleEnabled() {
+      try {
+        const reply = await fetch(`${url}/auth/v1/settings`, { headers: { apikey: key } });
+        const settings = (await reply.json()) as { external?: { google?: boolean } };
+        return reply.ok && settings.external?.google === true;
+      } catch {
+        return false;
+      }
+    },
+    async signInWithGoogle() {
+      const redirectTo = `${location.origin}/entrar`;
+      const queryParams = { prompt: 'select_account' };
+      await run(client.auth.signInWithOAuth({ provider: 'google', options: { redirectTo, queryParams } }));
+    },
+    async resendConfirmation(email) {
+      const emailRedirectTo = `${location.origin}/casa`;
+      await run(client.auth.resend({ type: 'signup', email, options: { emailRedirectTo } }));
     },
     async signOut() {
       // "local": encerra só a sessão deste aparelho.

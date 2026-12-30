@@ -7,7 +7,7 @@ import { DeleteAccount } from './DeleteAccount';
 function CreateHouse() {
   const session = useSession();
   const [house, setHouse] = useState('');
-  const [name, setName] = useState('');
+  const [name, setName] = useState(session.user?.name ?? '');
   return (
     <CardForm
       submit="Criar casa"
@@ -41,7 +41,7 @@ function CreateHouse() {
 function JoinHouse() {
   const session = useSession();
   const [code, setCode] = useState(savedInvite);
-  const [name, setName] = useState('');
+  const [name, setName] = useState(session.user?.name ?? '');
   return (
     <CardForm
       submit="Entrar na casa"

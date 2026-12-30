@@ -209,6 +209,9 @@ function fakeAccount(server: ReturnType<typeof fakeServer>) {
     signIn: async () => {},
     requestPasswordReset: async () => {},
     updatePassword: async () => {},
+    googleEnabled: async () => false,
+    signInWithGoogle: async () => {},
+    resendConfirmation: async () => {},
     logUsage: async () => {},
     isAdmin: async () => false,
     adminMetrics: async () => {

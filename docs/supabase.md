@@ -45,9 +45,20 @@ O teste entra com as duas contas e tenta ler e alterar a casa da outra. O result
 - O convite vale por 7 dias e permite a entrada de quem tiver o link. Cada casa aceita até 20 pessoas.
 - **Envio de e-mail:** com *Confirm email* desligado, qualquer pessoa cria a conta e entra na hora, mesmo com e-mail fora da equipe (testado em 26/12/2026). O envio gratuito do Supabase só entrega para endereços da equipe e tem limite por hora, então um envio próprio (SMTP) só é necessário quando o app ganhar recuperação de senha ou quando for preciso confirmar e-mails.
 - Para criar contas de teste sem e-mail: *Authentication → Users → Add user*, marcando *Auto Confirm User*.
-- A recuperação de senha pelo app ainda não existe; por enquanto, use o painel do Supabase.
 
 ## Recuperação de senha
 
 1. Em **Authentication → URL Configuration → Redirect URLs**, inclua `https://SEU-ENDERECO/casa/nova-senha` (e `http://localhost:5600/casa/nova-senha` para testar no computador).
 2. O envio gratuito do Supabase só entrega para endereços da equipe do projeto. Para a família receber o link, configure um SMTP próprio em **Project Settings → Authentication → SMTP**.
+
+## Entrar com o Google
+
+O botão aparece sozinho no app quando o Google é ligado no painel. Faça nesta ordem:
+
+1. **Confirmação de e-mail primeiro.** Em **Authentication → Sign In / Providers → User Signups**, ligue *Confirm email* (exige o SMTP próprio). Sem ela, alguém pode criar antes uma conta com o e-mail de outra pessoa e, quando a dona entrar pelo Google, as duas ficam na mesma conta. Contas criadas com a confirmação desligada já contam como confirmadas: confira a lista em *Users* e apague as que ninguém reconhece.
+2. No [Google Cloud](https://console.cloud.google.com/auth/clients), crie um cliente OAuth do tipo **Aplicativo da Web**:
+   - *Origens JavaScript autorizadas*: o endereço do app;
+   - *URIs de redirecionamento autorizados*: `https://SEU-PROJETO.supabase.co/auth/v1/callback`.
+   - Em **Público-alvo**, publique o app; em modo de teste, só entram os e-mails cadastrados ali.
+3. Em **Authentication → Sign In / Providers → Google**, ligue e cole o *Client ID* e o *Client Secret*. O segredo fica só no painel, nunca no projeto.
+4. Em **Authentication → URL Configuration → Redirect URLs**, inclua `https://SEU-ENDERECO/entrar` (e `http://localhost:5600/entrar` para testar no computador).
