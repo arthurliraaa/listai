@@ -159,3 +159,13 @@ test('cancelar no Google: volta para o login com uma explicação', async ({ bro
   await sees(page, 'Não foi possível entrar com o Google');
   await expect(page.getByRole('button', { name: 'Continuar com o Google' })).toBeEnabled();
 });
+
+test('privacidade: abre sem entrar na conta', async ({ browser }) => {
+  const page = await open(browser, 'session');
+  await page.goto('/');
+  await page.getByRole('link', { name: 'Privacidade' }).click();
+  await sees(page, 'O que guardamos');
+  await shot(page, 'privacidade');
+  await page.getByRole('link', { name: 'Voltar ao início' }).click();
+  await sees(page, 'Comece pela sua despensa');
+});

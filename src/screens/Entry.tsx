@@ -23,14 +23,22 @@ export function Splash() {
   );
 }
 
-function EntryScreen({ title, back, children }: { title: string; back?: boolean; children: ReactNode }) {
+export function EntryScreen({
+  title,
+  back,
+  children,
+}: {
+  title: string;
+  back?: boolean;
+  children: ReactNode;
+}) {
   return (
     <Screen
       title={title}
       header={
         <>
           {back ? (
-            <Link to="/" aria-label="Voltar à apresentação" className={styles.round}>
+            <Link to="/" aria-label="Voltar ao início" className={styles.round}>
               <ChevronLeft aria-hidden size={22} />
             </Link>
           ) : (

@@ -26,6 +26,7 @@ import { Menu } from './screens/recipes/Menu';
 import { RecipeDetail } from './screens/recipes/RecipeDetail';
 import { EditRecipe, NewRecipe } from './screens/recipes/RecipeForm';
 import { Recipes } from './screens/recipes/Recipes';
+import { Privacy } from './screens/Privacy';
 import { ShoppingList } from './screens/ShoppingList';
 import { Spending } from './screens/Spending';
 import { Waste } from './screens/Waste';
@@ -111,6 +112,12 @@ function Pages() {
   }, [session.ready]);
 
   if (!session.ready) return <Splash />;
+  if (pathname === '/privacidade')
+    return (
+      <Column>
+        <Privacy />
+      </Column>
+    );
   if (session.cloud && pathname === '/casa/nova-senha')
     return (
       <Column>

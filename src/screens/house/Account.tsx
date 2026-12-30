@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useSearchParams } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import { savedInvite } from '../../data/invite';
 import { markLinkSent } from '../../data/linkWait';
 import { RemoteError } from '../../data/remote';
@@ -130,6 +130,9 @@ export function Account() {
           }}
         />
       )}
+      <Link to="/privacidade" className={styles.text}>
+        Como cuidamos dos seus dados
+      </Link>
       {sent && <LinkSent {...sent} onClose={() => setSent(null)} />}
     </>
   );

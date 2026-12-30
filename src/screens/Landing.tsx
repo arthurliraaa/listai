@@ -306,7 +306,10 @@ export function Landing() {
       </main>
 
       <footer className="border-line text-muted border-t py-6 pb-[calc(env(safe-area-inset-bottom,0px)+24px)] text-center text-sm">
-        Listaí · a feira da casa no celular
+        Listaí · a feira da casa no celular ·{' '}
+        <Link to="/privacidade" className="font-bold underline">
+          Privacidade
+        </Link>
       </footer>
     </div>
   );

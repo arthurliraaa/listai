@@ -28,7 +28,7 @@ test('sem entrar, só a apresentação e a conta abrem', async ({ page, context 
     await expect(page).toHaveURL(/\/entrar$/);
     await expect(page.getByRole('navigation', { name: 'Principal' })).toHaveCount(0);
   }
-  await page.getByRole('link', { name: 'Voltar à apresentação' }).click();
+  await page.getByRole('link', { name: 'Voltar ao início' }).click();
   await page.getByRole('link', { name: 'Criar conta', exact: true }).click();
   await expect(page.locator('form').getByRole('button', { name: 'Criar conta' })).toBeVisible();
   await shot(page, 'entrada-conta');
