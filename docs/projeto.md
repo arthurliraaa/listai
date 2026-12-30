@@ -44,9 +44,9 @@ Letras maiores e opção "Letras grandes", "Esqueci a senha", sugestões ao digi
 - **Computador:** a partir de 1024 px, menu lateral em todas as telas (`SideNav`), Início, Lista, Despensa, Receitas, Feiras e painel em colunas, e as demais telas centralizadas. O celular continua sendo o foco.
 - **Ficou de fora:** aviso de validade com o app fechado e leitura do QR do cupom. Os dois precisam de um servidor, e o QR também de um cupom real para testar.
 
-### Economia e rotina (29/12/2026, só no computador, ainda não publicado)
+### Economia e rotina (29/12/2026)
 
-Onde comprar a lista, limite de gasto do mês, gasto por setor, aviso de preço bom, desperdício em reais, quantidade mínima, ordem dos setores por mercado, quem pediu e quem pegou, cardápio da semana (`/cardapio`) e "O que tem pra comer?" (`/comer`). Para publicar: primeiro a migração `20261229000000_economia_e_rotina.sql`, depois o código. Fora desta entrega, por precisarem de servidor: avisos com o app fechado e QR do cupom.
+Onde comprar a lista, limite de gasto do mês, gasto por setor, aviso de preço bom, desperdício em reais, quantidade mínima, ordem dos setores por mercado, quem pediu e quem pegou, cardápio da semana (`/cardapio`) e "O que tem pra comer?" (`/comer`). A migração `20261229000000_economia_e_rotina.sql` foi aplicada em 29/12/2026; o teste de visitante passou (21 de 21) e falta repetir o completo, com duas contas. Falta testar no celular. Fora desta entrega, por precisarem de servidor: avisos com o app fechado e QR do cupom.
 
 ### Pendências
 
