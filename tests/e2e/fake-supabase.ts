@@ -107,7 +107,10 @@ export function createFakeSupabase(mode: SignupMode = 'session', google = false)
       return [200, session(data.email!)];
     }
     if (path === '/auth/v1/logout') return [204, null];
-    if (path === '/auth/v1/recover') return [200, {}];
+    if (path === '/auth/v1/recover')
+      return data.email === 'sem-envio@teste.com'
+        ? [500, { code: 500, error_code: 'unexpected_failure', msg: 'Error sending recovery email' }]
+        : [200, {}];
     if (path === '/auth/v1/settings') return [200, { external: { email: true, google } }];
     if (path === '/auth/v1/resend') {
       resent.push(data.email!);

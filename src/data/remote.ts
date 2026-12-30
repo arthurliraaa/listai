@@ -87,6 +87,7 @@ const MESSAGES: [RegExp, string][] = [
     /invalid.*email|email address .*invalid|validate email/i,
     'Esse e-mail não foi aceito. Confira se está certo.',
   ],
+  [/error sending/i, 'Não conseguimos enviar o e-mail agora. Tente de novo mais tarde.'],
   [/rate limit|too many/i, 'Muitas tentativas. Espere alguns minutos.'],
 ];
 

@@ -169,3 +169,13 @@ test('privacidade: abre sem entrar na conta', async ({ browser }) => {
   await page.getByRole('link', { name: 'Voltar ao início' }).click();
   await sees(page, 'Comece pela sua despensa');
 });
+
+test('envio de e-mail fora do ar: explica em português', async ({ browser }) => {
+  const page = await open(browser, 'session');
+  await page.goto('/entrar');
+  await page.getByRole('button', { name: 'Esqueci minha senha' }).click();
+  const sheet = page.getByRole('dialog');
+  await sheet.getByLabel('E-mail').fill('sem-envio@teste.com');
+  await sheet.getByRole('button', { name: 'Enviar link' }).click();
+  await sees(page, 'Não conseguimos enviar o e-mail agora');
+});
